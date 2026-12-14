@@ -29,7 +29,9 @@ jobs:
         uses: android-actions/setup-android@v3
         with:
           api-level: 34
-          build-tools: "34.0.0"
+
+      - name: Aceitar licenças do Android SDK
+        run: yes | sdkmanager --licenses > /dev/null || true
 
       - name: Instalar dependências do Capacitor
         run: npm install
