@@ -1,0 +1,8 @@
+{
+  "appId": "com.sharklog.entregas",
+  "appName": "Sharklog",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
