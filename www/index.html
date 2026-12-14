@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sharklog Pro v58 - Fechamento Automático</title>
+    
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+    <link rel="apple-touch-icon" href="https://i.imgur.com/ryw3NT7.jpeg">
+    <link rel="icon" type="image/jpeg" href="https://i.imgur.com/ryw3NT7.jpeg">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-body: #020617; --surface: #1e293b; --primary: #06b6d4; 
+            --success: #10b981; --warning: #f59e0b; --danger: #ef4444;
+            --text-main: #f8fafc; --text-sec: #94a3b8;
+            --border: 1px solid rgba(255, 255, 255, 0.08);
+            --radius: 18px;
+        }
+
+        * { box-sizing: border-box; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; outline: none; }
+        body { background-color: var(--bg-body); color: var(--text-main); margin: 0; padding: 15px; min-height: 100vh; font-size: 14px; }
+        .container { max-width: 600px; margin: 0 auto; padding-bottom: 100px; }
+
+        .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+        .header h1 { margin: 0; font-size: 20px; font-weight: 900; background: linear-gradient(90deg, #fff, var(--primary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .logo-img { width: 45px; height: 45px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.1); }
+        
+        .date-nav { display: flex; justify-content: space-between; align-items: center; background: var(--surface); padding: 10px; border-radius: 16px; margin-bottom: 20px; border: var(--border); }
+        .nav-btn { background: none; border: none; color: var(--primary); font-size: 22px; cursor: pointer; }
+
+        .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+        .card { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(10px); border-radius: var(--radius); border: var(--border); padding: 16px; position: relative; }
+        .kpi-title { font-size: 10px; text-transform: uppercase; color: var(--text-sec); font-weight: 700; margin-bottom: 5px; }
+        .kpi-val { font-size: 18px; font-weight: 800; color: #fff; }
+        .card.full { grid-column: span 2; background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(6, 78, 59, 0.3)); border-color: rgba(16, 185, 129, 0.3); }
+
+        .tabs { display: flex; gap: 8px; margin-bottom: 20px; overflow-x: auto; }
+        .tab-btn { flex: 1; background: var(--surface); color: var(--text-sec); border: var(--border); padding: 12px; border-radius: 14px; font-weight: 700; font-size: 11px; white-space: nowrap; cursor: pointer; }
+        .tab-btn.active { background: var(--primary); color: #000; }
+
+        label { display: block; font-size: 11px; color: var(--primary); font-weight: 700; margin-bottom: 6px; text-transform: uppercase; }
+        input, select, textarea { width: 100%; background: #0f172a; border: 1px solid #334155; padding: 14px; border-radius: 14px; color: white; font-size: 15px; margin-bottom: 10px; }
+        
+        .btn { width: 100%; border: none; padding: 16px; border-radius: 14px; font-size: 13px; font-weight: 800; text-transform: uppercase; display: flex; align-items: center; justify-content: center; margin-top: 5px; color: white; cursor: pointer; }
+        .btn-primary { background: var(--primary); color: #000; }
+        .btn-success { background: var(--success); }
+        .btn-danger { background: var(--danger); }
+        .btn-warning { background: var(--warning); color: black; }
+        .btn-manual { background: transparent; border: 1px solid var(--primary); color: var(--primary); }
+
+        .table-container { background: var(--surface); border-radius: 18px; border: var(--border); overflow: hidden; margin-top: 20px; }
+        .table-scroll { max-height: 350px; overflow-y: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        td, th { padding: 15px; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 13px; text-align: left; }
+        th { background: #1e293b; color: var(--text-sec); font-size: 10px; text-transform: uppercase; }
+        
+        .area { display: none; }
+        .active-area { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        #modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 9999; justify-content: center; align-items: center; padding: 20px; }
+        .modal-content { background: var(--surface); padding: 25px; border-radius: 24px; width: 100%; max-width: 400px; border: 1px solid var(--primary); }
+        .tag { padding: 5px 10px; border-radius: 6px; font-size: 10px; font-weight: 800; border: none; cursor: pointer; margin-right: 5px; }
+        
+        .chart-wrapper { position: relative; height: 300px; width: 100%; }
+        .badge-edit { background: var(--warning); color: black; padding: 2px 8px; border-radius: 4px; font-size: 9px; font-weight: 800; position: absolute; top: 10px; right: 10px; }
+
+        #reportOutput { display: none; background: #fff; color: #000; padding: 20px; border-radius: 12px; margin-top: 20px; }
+        .report-header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 20px; }
+        .report-header h2 { margin: 0; color: #000; font-size: 18px; }
+        .report-header p { margin: 4px 0; font-size: 13px; }
+        #reportOutput table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        #reportOutput th, #reportOutput td { border: 1px solid #000; padding: 8px; font-size: 12px; color: #000; text-align: left; }
+        #reportOutput th { background: #eee; }
+        .text-right { text-align: right !important; }
+
+        @media print {
+            body * { visibility: hidden; }
+            #reportOutput, #reportOutput * { visibility: visible; }
+            #reportOutput { position: absolute; left: 0; top: 0; width: 100%; display: block !important; border: none !important; padding: 0 !important; background: #fff !important; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header no-print">
+        <div>
+            <h1>SHARKLOG</h1>
+            <p id="clock" style="font-size:11px; color:#94a3b8; font-weight:bold;">--:--</p>
+            <small id="statusAppModo" style="font-size:10px; color:var(--primary); font-weight:700;">MODO WEB</small>
+        </div>
+        <img src="https://i.imgur.com/ryw3NT7.jpeg" class="logo-img" alt="Logo">
+    </div>
+
+    <div class="date-nav no-print">
+        <button class="nav-btn" onclick="mudarMes(-1)">❮</button>
+        <span id="labelMesAno">...</span>
+        <button class="nav-btn" onclick="mudarMes(1)">❯</button>
+    </div>
+
+    <div class="kpi-grid no-print">
+        <div class="card full"><div class="kpi-title">✨ Lucro Líquido (Base 2k + Extra)</div><div class="kpi-val" id="txtLucroReal" style="color:var(--success)">R$ 0,00</div></div>
+        <div class="card"><div class="kpi-title">🏥 Hosp (2k + Ext)</div><div class="kpi-val" id="txtHosp">R$ 0,00</div></div>
+        <div class="card"><div class="kpi-title">🍔 Lanche/Extra</div><div class="kpi-val" id="txtOutros">R$ 0,00</div></div>
+        <div class="card"><div class="kpi-title" style="color:var(--danger)">💸 Custos</div><div class="kpi-val" id="txtCustos" style="color:var(--danger)">R$ 0,00</div></div>
+        <div class="card"><div class="kpi-title" style="color:#a78bfa">🏍️ KM Mês</div><div class="kpi-val" id="txtKMMes" style="color:#a78bfa">0 KM</div></div>
+    </div>
+
+    <div class="tabs no-print">
+        <button class="tab-btn active" id="tabInício" onclick="abrirAba('areaHome', this)">🏠 INÍCIO</button>
+        <button class="tab-btn" onclick="abrirAba('areaGraficos', this)">📊 GRÁFICO</button>
+        <button class="tab-btn" onclick="abrirAba('areaDespesas', this)">💸 GASTOS</button>
+        <button class="tab-btn" onclick="abrirAba('areaManutencao', this)">🛠️ MOTO</button>
+    </div>
+
+    <div id="areaHome" class="area active-area">
+        <div class="card no-print">
+            <div id="badgeEdit" class="badge-edit" style="display:none;">MODO EDIÇÃO</div>
+            <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+                <label id="lblTituloCorrida">NOVA CORRIDA</label>
+                <button onclick="toggleConfig()" style="background:none; border:none; font-size:20px; cursor:pointer;">⚙️</button>
+            </div>
+            
+            <select id="selDestino" onchange="checkSelecao()">
+                <option value="blumenau" data-valor="0" data-km="124">🏥 Blumenau (HEMOSC)</option>
+                <option value="itapema" data-valor="150" data-km="102">🏥 Itapema</option>
+                <option value="itajai" data-valor="80" data-km="24">🏥 Itajaí</option>
+                <option value="cis" data-valor="0" data-km="13">🏥 CIS - Navegantes</option>
+                <option value="bc" data-valor="100" data-km="43">🏥 Balneário Camboriú</option>
+                <option value="lanchonete">🍔 Lanchonete (Bico)</option>
+                <option value="outros">⚡ Extras</option>
+            </select>
+
+            <div id="divExtras" style="display:none; margin-top:10px; border-top:1px solid #334155; padding-top:10px;">
+                <label>Título / Cliente</label><input type="text" id="extTitulo" placeholder="Ex: Entrega Documento">
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                    <div><label>Valor (R$)</label><input type="text" id="extV" placeholder="0,00"></div>
+                    <div><label>KM Total</label><input type="number" id="extK" placeholder="0"></div>
+                </div>
+            </div>
+
+            <input type="text" id="corridaObs" placeholder="Observação (Opcional)" style="margin-top:10px;">
+
+            <div id="liveMonitor" style="display:none; text-align:center; padding:15px; background:rgba(6,182,212,0.1); border-radius:15px; border:1px solid var(--primary); margin:15px 0;">
+                <div style="font-size:36px; font-weight:900; font-family:monospace;" id="timer">00:00:00</div>
+                <div id="gpsStatus" style="font-size:11px; color:var(--primary); margin-top:6px;">GPS: aguardando...</div>
+                <button onclick="pararTimer()" class="btn btn-danger" style="margin-top:10px;">🛑 FINALIZAR AGORA</button>
+            </div>
+
+            <div id="botoesIniciais" style="margin-top:15px;">
+                <button class="btn btn-primary" onclick="iniciarTimer()">🚀 INICIAR TIMER</button>
+                <button id="btnManual" class="btn btn-manual" style="margin-top:10px; display:none;" onclick="abrirPainelFinalizacao()">📝 LANÇAR MANUALMENTE</button>
+                <button class="btn btn-warning" style="margin-top:10px;" onclick="dispararAlertaChamado('Chamado Hospitalar Urgente', 'Novo chamado hospitalar recebido.')">🚨 TESTAR ALERTA DE CHAMADO</button>
+            </div>
+
+            <div id="painelFinalizacao" style="display:none; margin-top:15px; background:var(--surface); padding:15px; border-radius:15px; border:1px solid var(--success);">
+                <h4 id="titFinaliza" style="margin:0 0 10px 0; color:var(--success); text-align:center;">CONFIRMAR DADOS</h4>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                    <div><label>Data</label><input type="date" id="inputDataManual"></div>
+                    <div><label>Hora</label><input type="time" id="inputHoraManual"></div>
+                </div>
+                <div>
+                    <label style="color:var(--warning);">KM REAL DA VIAGEM</label>
+                    <input type="number" id="ajusteKMFinal">
+                </div>
+                <button id="btnSalvarPrincipal" onclick="salvar()" class="btn btn-success">💾 SALVAR</button>
+                <button onclick="cancelarLancamento()" class="btn" style="background:#334155; margin-top:10px;">CANCELAR</button>
+            </div>
+            
+            <div id="abaConfigs" style="display:none; background:#0f172a; padding:15px; border-radius:16px; margin:10px 0; border:1px solid var(--primary);">
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                    <div><label>Gasolina</label><input type="text" id="cfgGas"></div>
+                    <div><label>KM/L</label><input type="text" id="cfgCons"></div>
+                    <div><label>Óleo</label><input type="text" id="cfgOleo"></div>
+                    <div><label>Relação</label><input type="text" id="cfgRel"></div>
+                    <div><label>Pneu D.</label><input type="text" id="cfgPD"></div>
+                    <div><label>Pneu T.</label><input type="text" id="cfgPT"></div>
+                </div>
+                <button onclick="saveCfg()" class="btn btn-primary">SALVAR CUSTOS</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="areaGraficos" class="area no-print"><div class="card"><div class="chart-wrapper"><canvas id="graficoLucro"></canvas></div></div></div>
+    <div id="areaDespesas" class="area no-print"><div class="card" style="border-color:var(--danger);"><label style="color:var(--danger)">NOVO GASTO</label><input type="text" id="despNome" placeholder="Descrição"><input type="text" id="despValor" placeholder="Valor R$"><button onclick="addDespesa()" class="btn btn-danger">SALVAR GASTO</button></div></div>
+    <div id="areaManutencao" class="area no-print"><div class="card" style="border-color:var(--warning);"><label style="color:var(--warning)">MANUTENÇÃO</label><input type="text" id="manutPeca" placeholder="Peça"><input type="text" id="manutMarca" placeholder="Marca"><div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;"><input type="text" id="manutValor" placeholder="R$"><input type="number" id="manutKM" placeholder="KM Atual"></div><textarea id="manutObs" placeholder="Obs..."></textarea><button onclick="addManutencao()" class="btn btn-warning">SALVAR</button></div></div>
+
+    <div class="table-container no-print">
+        <div class="tags-container" style="padding:10px; display:flex; gap:10px;">
+            <button class="tag" style="background:#334155; color:white;" onclick="filtrarTabela('todos')">TUDO</button>
+            <button class="tag" style="background:rgba(96, 165, 250, 0.2); color:#60a5fa;" onclick="filtrarTabela('Hospital')">HOSP</button>
+            <button class="tag" style="background:rgba(251, 146, 60, 0.2); color:#fb923c;" onclick="filtrarTabela('Lanches')">LANCHE</button>
+            <button class="tag" style="background:rgba(167, 139, 250, 0.2); color:#a78bfa;" onclick="filtrarTabela('Extra')">EXTRA</button>
+        </div>
+        <div class="table-scroll"><table><thead><tr><th>Histórico</th><th style="text-align:right">Valor</th></tr></thead><tbody id="corpoTabelaApp"></tbody></table></div>
+    </div>
+
+    <div class="card no-print" style="margin-top:20px;">
+        <label>RELATÓRIOS DE FECHAMENTO (DIA 13 A 12)</label>
+        
+        <div style="margin-top:10px; display:flex; gap:8px;">
+            <select id="selCicloMes" style="margin-bottom:0;">
+                <option value="10">Fechamento Outubro (13/09 a 12/10)</option>
+                <option value="11" selected>Fechamento Novembro (13/10 a 12/11)</option>
+                <option value="12">Fechamento Dezembro (13/11 a 12/12)</option>
+            </select>
+            <button class="btn btn-primary" style="margin-top:0; width:140px;" onclick="gerarRelatorioClienteTela()">👁️ VISUALIZAR</button>
+        </div>
+
+        <button class="btn btn-success" onclick="gerarXLSXHospital()" style="margin-top:15px;">📊 EXPORTAR RELATÓRIO HOSPITAL (XLSX)</button>
+        <button class="btn btn-primary" onclick="gerarXLSXGeral()" style="margin-top:10px;">📈 RELATÓRIO GERAL MENSAL (XLSX)</button>
+        
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-top:15px;">
+            <button class="btn" style="background:#334155;" onclick="exportarBackup()">⬇️ EXPORTAR</button>
+            <button class="btn" style="background:#334155;" onclick="importarBackup()">⬆️ IMPORTAR</button>
+        </div>
+    </div>
+
+    <div id="reportOutput">
+        <div class="report-header">
+            <h2>Relatório Mensal de Entregas e Coletas</h2>
+            <p><strong>Contratada:</strong> Sharklog Entregas Expressas</p>
+            <p id="repContratante"><strong>Contratante:</strong> REDEH Cristã</p>
+            <p id="repPeriodo"><strong>Período:</strong> --</p>
+        </div>
+
+        <h4 style="margin: 10px 0 5px 0; color:#000; font-size:13px;">Detalhamento das Corridas</h4>
+        <table>
+            <thead>
+                <tr>
+                    <th>Data</th>
+                    <th>Hora</th>
+                    <th>Destino</th>
+                </tr>
+            </thead>
+            <tbody id="repTbodyDetalhes"></tbody>
+        </table>
+
+        <h4 style="margin: 15px 0 5px 0; color:#000; font-size:13px;">Resumo Financeiro</h4>
+        <table>
+            <thead>
+                <tr>
+                    <th>Destino / Serviço</th>
+                    <th class="text-right">Quantidade</th>
+                    <th class="text-right">Valor (R$)</th>
+                </tr>
+            </thead>
+            <tbody id="repTbodyResumo"></tbody>
+        </table>
+
+        <div style="margin-top: 40px; text-align: center;">
+            <p style="margin: 0; font-size:12px;">____________________________________________________</p>
+            <p style="margin: 5px 0; font-size:12px;"><strong>João Vitor Boa Ventura - Sharklog Entregas Expressas</strong></p>
+        </div>
+    </div>
+
+    <div id="divPrintBtn" class="no-print" style="display:none; margin-top:15px;">
+        <button class="btn btn-success" onclick="window.print()">🖨️ IMPRIMIR / SALVAR PDF</button>
+    </div>
+
+</div>
+
+<div id="modal"><div class="modal-content">
+    <div id="modalBody"></div>
+    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-top:15px;">
+        <button onclick="prepararEdicao()" class="btn btn-warning">✏️ EDITAR</button>
+        <button onclick="apagarRegistroAtual()" class="btn btn-danger">🗑️ EXCLUIR</button>
+    </div>
+    <button onclick="fecharModal()" class="btn" style="background:#334155; margin-top:10px;">FECHAR</button>
+</div></div>
+
+<script>
+    const DB_KEY = "SHARKLOG_DATA_V57";
+    const SALARIO_BASE = 2000;
+
+    function isNativeApp() {
+        return Boolean(window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform());
+    }
+
+    function atualizarStatusModo() {
+        const el = document.getElementById("statusAppModo");
+        if (el) el.innerText = isNativeApp() ? "APP ANDROID NATIVO (CAPACITOR)" : "MODO NAVEGADOR / WEB";
+    }
+
+    async function dispararAlertaChamado(titulo, corpo) {
+        try {
+            if (isNativeApp() && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications) {
+                const LN = window.Capacitor.Plugins.LocalNotifications;
+                await LN.requestPermissions();
+                await LN.createChannel({
+                    id: "sharklog_chamados",
+                    name: "Chamados Hospitalares",
+                    importance: 5,
+                    visibility: 1,
+                    vibration: true
+                });
+                await LN.schedule({
+                    notifications: [{
+                        id: Math.floor(Date.now() % 100000),
+                        title: titulo,
+                        body: corpo,
+                        channelId: "sharklog_chamados",
+                        schedule: { at: new Date(Date.now() + 500) }
+                    }]
+                });
+                alert("Alerta nativo agendado!");
+                return;
+            }
+        } catch (e) {
+            console.error(e);
+        }
+
+        if ("Notification" in window) {
+            if (Notification.permission !== "granted") {
+                await Notification.requestPermission();
+            }
+            if (Notification.permission === "granted") {
+                new Notification(titulo, { body: corpo });
+            }
+        }
+        alert(titulo + "\n" + corpo);
+    }
+
+    function gerarID() { return typeof crypto!=='undefined'&&crypto.randomUUID ? crypto.randomUUID() : Date.now() + Math.random().toString(36).substr(2); }
+
+    let db = JSON.parse(localStorage.getItem(DB_KEY));
+    if(!db) {
+        let old = localStorage.getItem("SHARKLOG_DATA_V56");
+        db = old ? JSON.parse(old) : { registros: [], despesas: [], manutencao: [], cfg: {gas:6.54, cons:35, oleo:45, rel:160, pd:220, pt:290} };
+        if(!db.cfg.oleo) db.cfg.oleo = 45;
+        saveDB();
+    }
+
+    let dataVis = new Date(), tIn, cron, espR$ = 0, cKM = 0, chartInstance = null, filtroAtual = 'todos', idAtual = null, tipoAtual = null, isEditing = false, watchId = null;
+
+    setInterval(() => { const now = new Date(); document.getElementById('clock').innerText = now.toLocaleDateString('pt-BR').substring(0,5) + ' ' + now.toLocaleTimeString('pt-BR').substring(0,5); }, 1000);
+
+    function saveDB() { localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+    function parseMoney(v) { if(!v) return 0; v=v.toString().replace(/[^\d,.-]/g,'').replace(',','.'); const n=parseFloat(v); return isNaN(n)?0:n; }
+    function toggleConfig() { const el = document.getElementById('abaConfigs'); el.style.display = (el.style.display === 'block') ? 'none' : 'block'; }
+    function mudarMes(d) { dataVis.setMonth(dataVis.getMonth() + d); render(); }
+    function fecharModal() { document.getElementById('modal').style.display = 'none'; }
+    
+    function abrirAba(id, btn) { 
+        document.querySelectorAll('.area').forEach(a => { a.style.display = 'none'; a.classList.remove('active-area'); });
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        const el = document.getElementById(id); el.style.display = 'block'; el.classList.add('active-area'); btn.classList.add('active');
+        if(id === 'areaGraficos') setTimeout(renderChart, 100); 
+    }
+    
+    function filtrarTabela(tipo) { filtroAtual = tipo; render(); }
+
+    function checkSelecao() {
+        const v = document.getElementById('selDestino').value;
+        const isExtra = (v === 'lanchonete' || v === 'outros');
+        document.getElementById('divExtras').style.display = isExtra ? 'block' : 'none';
+        document.getElementById('btnManual').style.display = isExtra ? 'block' : 'none';
+        if(!isExtra) {
+            document.getElementById('ajusteKMFinal').value = document.getElementById('selDestino').options[document.getElementById('selDestino').selectedIndex].getAttribute('data-km');
+        }
+    }
+
+    function iniciarGPS() {
+        const statusEl = document.getElementById("gpsStatus");
+        if (!("geolocation" in navigator)) {
+            if (statusEl) statusEl.innerText = "GPS indisponível neste dispositivo";
+            return;
+        }
+        if (statusEl) statusEl.innerText = "GPS ativo — monitorando posição...";
+        watchId = navigator.geolocation.watchPosition(
+            (pos) => {
+                if (statusEl) {
+                    statusEl.innerText = `GPS OK (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})`;
+                }
+            },
+            (err) => {
+                if (statusEl) statusEl.innerText = "GPS sem sinal ou permissão pendente";
+            },
+            { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+        );
+    }
+
+    function pararGPS() {
+        if (watchId !== null && "geolocation" in navigator) {
+            navigator.geolocation.clearWatch(watchId);
+            watchId = null;
+        }
+    }
+
+    function iniciarTimer() {
+        tIn = Date.now();
+        document.getElementById('botoesIniciais').style.display = 'none';
+        document.getElementById('liveMonitor').style.display = 'block';
+        iniciarGPS();
+        cron = setInterval(() => { 
+            const diff = Date.now() - tIn; 
+            document.getElementById('timer').innerText = new Date(diff).toISOString().substr(11, 8);
+            espR$ = Math.floor(diff/60000) >= 15 ? Math.floor(Math.floor(diff/60000)/15)*10 : 0;
+        }, 1000);
+    }
+
+    function pararTimer() { clearInterval(cron); pararGPS(); abrirPainelFinalizacao(); }
+
+    function abrirPainelFinalizacao() {
+        clearInterval(cron);
+        pararGPS();
+        document.getElementById('liveMonitor').style.display = 'none';
+        document.getElementById('botoesIniciais').style.display = 'none';
+        document.getElementById('painelFinalizacao').style.display = 'block';
+        if(!isEditing) {
+            const agora = new Date();
+            const offset = agora.getTimezoneOffset() * 60000;
+            const localISO = (new Date(agora - offset)).toISOString().slice(0, -1);
+            document.getElementById('inputDataManual').value = localISO.split('T')[0];
+            document.getElementById('inputHoraManual').value = localISO.split('T')[1].substring(0,5);
+        }
+    }
+
+    function cancelarLancamento() {
+        isEditing = false;
+        pararGPS();
+        document.getElementById('badgeEdit').style.display = 'none';
+        document.getElementById('lblTituloCorrida').innerText = "NOVA CORRIDA";
+        document.getElementById('btnSalvarPrincipal').innerText = "💾 SALVAR";
+        document.getElementById('titFinaliza').innerText = "CONFIRMAR DADOS";
+        document.getElementById('corridaObs').value = "";
+        document.getElementById('extTitulo').value = "";
+        document.getElementById('extV').value = "";
+        document.getElementById('extK').value = "";
+        document.getElementById('painelFinalizacao').style.display = 'none';
+        document.getElementById('botoesIniciais').style.display = 'block';
+        document.getElementById('timer').innerText = "00:00:00";
+    }
+
+    function salvar() {
+        const modo = document.getElementById('selDestino').value;
+        const opt = document.getElementById('selDestino').options[document.getElementById('selDestino').selectedIndex];
+        const dataManual = document.getElementById('inputDataManual').value;
+        const horaManual = document.getElementById('inputHoraManual').value;
+        
+        if(!dataManual || !horaManual) return alert("Data e Hora são obrigatórias!");
+        const [ano, mes, dia] = dataManual.split('-');
+
+        let kmV = parseMoney(document.getElementById('ajusteKMFinal').value);
+        if(kmV < 0 || kmV > 2000) return alert("KM inválido (Máx 2000 por corrida)!");
+
+        let valorBruto = 0, tipo = '', local = '';
+
+        if(modo === 'lanchonete' || modo === 'outros') {
+            kmV = parseMoney(document.getElementById('extK').value) || kmV;
+            valorBruto = parseMoney(document.getElementById('extV').value);
+            tipo = (modo==='lanchonete'?'Lanches':'Extra');
+            local = document.getElementById('extTitulo').value || tipo;
+        } else {
+            valorBruto = parseFloat(opt.getAttribute('data-valor')) + (isEditing ? 0 : espR$);
+            tipo = 'Hospital';
+            local = opt.text.replace('🏥 ', '');
+        }
+
+        let item = {
+            id: isEditing ? idAtual : gerarID(),
+            obs: document.getElementById('corridaObs').value,
+            mes: mes, ano: parseInt(ano),
+            data: `${dia}/${mes}/${ano}`, hora: horaManual,
+            custo: kmV * cKM, km: kmV,
+            bruto: valorBruto, tipo: tipo, local: local, tipoItem: 'VIAGEM'
+        };
+
+        if(isEditing) {
+            const idx = db.registros.findIndex(x => x.id == idAtual);
+            if(idx !== -1) db.registros[idx] = item;
+        } else {
+            db.registros.push(item);
+        }
+
+        saveDB(); cancelarLancamento(); render(); alert(isEditing ? "Atualizado!" : "Salvo!");
+    }
+
+    function addDespesa() {
+        const n = document.getElementById('despNome').value;
+        const v = parseMoney(document.getElementById('despValor').value);
+        if(n && v) {
+            const d = new Date();
+            db.despesas.push({ 
+                id: gerarID(), desc: n, valor: v, 
+                data: d.toLocaleDateString('pt-BR'), mes: String(d.getMonth()+1).padStart(2,'0'), ano: d.getFullYear(), tipoItem: 'GASTO' 
+            });
+            saveDB(); render(); 
+            document.getElementById('despNome').value=''; document.getElementById('despValor').value='';
+            alert('Gasto salvo!');
+        }
+    }
+
+    function addManutencao() {
+        const p = document.getElementById('manutPeca').value;
+        const v = parseMoney(document.getElementById('manutValor').value);
+        const k = document.getElementById('manutKM').value;
+        if(p && v) {
+            const d = new Date();
+            db.manutencao.push({ 
+                id: gerarID(), peca: p, valor: v, km: k, marca: document.getElementById('manutMarca').value,
+                obs: document.getElementById('manutObs').value,
+                data: d.toLocaleDateString('pt-BR'), mes: String(d.getMonth()+1).padStart(2,'0'), ano: d.getFullYear(), tipoItem: 'MANUT' 
+            });
+            saveDB(); render(); alert('Salvo!');
+        }
+    }
+
+    function saveCfg() {
+        db.cfg = { 
+            gas: parseMoney(document.getElementById('cfgGas').value), 
+            cons: parseMoney(document.getElementById('cfgCons').value) || 1, 
+            oleo: parseMoney(document.getElementById('cfgOleo').value), 
+            rel: parseMoney(document.getElementById('cfgRel').value), 
+            pd: parseMoney(document.getElementById('cfgPD').value), 
+            pt: parseMoney(document.getElementById('cfgPT').value) 
+        };
+        saveDB(); render(); alert('Custos atualizados!');
+    }
+
+    function prepararEdicao() {
+        fecharModal();
+        isEditing = true;
+        abrirAba('areaHome', document.getElementById('tabInício'));
+        
+        const lista = (tipoAtual === 'GASTO' ? db.despesas : (tipoAtual === 'MANUT' ? db.manutencao : db.registros));
+        const item = lista.find(x => x.id == idAtual);
+
+        if(!item) return alert("Erro ao carregar item.");
+        if(tipoAtual !== 'VIAGEM') { isEditing = false; return alert("Edição disponível apenas para Corridas."); }
+
+        document.getElementById('badgeEdit').style.display = 'block';
+        document.getElementById('lblTituloCorrida').innerText = "EDITANDO REGISTRO";
+        document.getElementById('btnSalvarPrincipal').innerText = "✅ ATUALIZAR";
+        document.getElementById('titFinaliza').innerText = "ATUALIZAR DADOS";
+
+        const sel = document.getElementById('selDestino');
+        if(item.local.includes("Blumenau")) sel.value = "blumenau";
+        else if(item.local.includes("Itapema")) sel.value = "itapema";
+        else if(item.local.includes("Itajaí")) sel.value = "itajai";
+        else if(item.local.includes("CIS")) sel.value = "cis";
+        else if(item.local.includes("Balneário")) sel.value = "bc";
+        else if(item.tipo === "Lanches") sel.value = "lanchonete";
+        else sel.value = "outros";
+
+        checkSelecao();
+        document.getElementById('corridaObs').value = item.obs || "";
+        document.getElementById('ajusteKMFinal').value = item.km;
+        
+        const [d,m,a] = item.data.split('/');
+        document.getElementById('inputDataManual').value = `${a}-${m}-${d}`;
+        document.getElementById('inputHoraManual').value = item.hora || "00:00";
+        
+        if(sel.value === 'outros' || sel.value === 'lanchonete') {
+            document.getElementById('extTitulo').value = item.local;
+            document.getElementById('extV').value = item.bruto;
+            document.getElementById('extK').value = item.km;
+        }
+        abrirPainelFinalizacao();
+    }
+
+    function render() {
+        atualizarStatusModo();
+        if(db.cfg) {
+            document.getElementById('cfgGas').value = db.cfg.gas; 
+            document.getElementById('cfgCons').value = db.cfg.cons; 
+            document.getElementById('cfgOleo').value = db.cfg.oleo;
+            document.getElementById('cfgRel').value = db.cfg.rel;
+            document.getElementById('cfgPD').value = db.cfg.pd;
+            document.getElementById('cfgPT').value = db.cfg.pt;
+        }
+
+        cKM = (db.cfg.gas/ (db.cfg.cons||1)) + (db.cfg.oleo/1000) + (db.cfg.rel/15000) + (db.cfg.pd/15000) + (db.cfg.pt/12000);
+        
+        const mIdx = dataVis.getMonth(), aVis = dataVis.getFullYear(), mStr = String(mIdx+1).padStart(2,'0');
+        document.getElementById('labelMesAno').innerText = `${["JAN","FEV","MAR","ABR","MAI","JUN","JUL","AGO","SET","OUT","NOV","DEZ"][mIdx]} / ${aVis}`;
+        
+        const rM = db.registros.filter(r => r.mes === mStr && r.ano === aVis);
+        const dM = db.despesas.filter(d => d.mes === mStr && d.ano === aVis);
+        const mM = db.manutencao.filter(m => m.mes === mStr && m.ano === aVis);
+        
+        let tH = SALARIO_BASE, tO = 0, tC = 0, tK = 0;
+        
+        rM.forEach(r => { 
+            if(r.tipo === 'Hospital') tH += r.bruto; else tO += r.bruto; 
+            tC += r.custo; tK += r.km; 
+        });
+        dM.forEach(d => tC += d.valor); 
+        mM.forEach(m => tC += m.valor);
+
+        document.getElementById('txtHosp').innerText = tH.toLocaleString('pt-br',{style:'currency',currency:'BRL'});
+        document.getElementById('txtOutros').innerText = tO.toLocaleString('pt-br',{style:'currency',currency:'BRL'});
+        document.getElementById('txtCustos').innerText = tC.toLocaleString('pt-br',{style:'currency',currency:'BRL'});
+        document.getElementById('txtKMMes').innerText = tK.toFixed(1) + " KM";
+        document.getElementById('txtLucroReal').innerText = (tH + tO - tC).toLocaleString('pt-br',{style:'currency',currency:'BRL'});
+
+        const tbody = document.getElementById('corpoTabelaApp'); tbody.innerHTML = '';
+        
+        let lista = [ 
+            ...rM.map(x=>({...x, c:'var(--success)', filtroTag: x.tipo})), 
+            ...dM.map(x=>({...x, local:x.desc, bruto:0, valor:x.valor, c:'var(--danger)', filtroTag: 'Gasto'})), 
+            ...mM.map(x=>({...x, local:`MOTO: ${x.peca}`, bruto:0, valor:x.valor, c:'var(--warning)', filtroTag: 'Manut'})) 
+        ].sort((a,b) => (b.id > a.id ? 1 : -1));
+
+        if(filtroAtual !== 'todos') {
+            if(filtroAtual === 'Extra') lista = lista.filter(x => x.filtroTag === 'Extra' || x.filtroTag === 'Lanches');
+            else if(filtroAtual === 'Hospital') lista = lista.filter(x => x.filtroTag === 'Hospital');
+            else if(filtroAtual === 'Lanches') lista = lista.filter(x => x.filtroTag === 'Lanches');
+        }
+        
+        lista.forEach(i => {
+            const valorReal = (i.bruto !== undefined) ? i.bruto : i.valor;
+            tbody.innerHTML += `<tr onclick="verDetalhes('${i.id}', '${i.tipoItem || 'VIAGEM'}')"><td><b>${i.local}</b><br><small style="color:#94a3b8">${i.data} ${i.hora||''}</small></td><td style="text-align:right; color:${i.c}">R$ ${Math.abs(valorReal).toFixed(2)}</td></tr>`;
+        });
+    }
+
+    function renderChart() {
+        const ctx = document.getElementById('graficoLucro'); if(!ctx) return;
+        if(chartInstance) chartInstance.destroy();
+        
+        let labels = [], dL = [], dC = [];
+        for(let i=4; i>=0; i--) {
+            let d = new Date(); d.setMonth(d.getMonth() - i); let m = String(d.getMonth()+1).padStart(2,'0'), a = d.getFullYear(); 
+            labels.push(`${m}/${a}`);
+            let rM = db.registros.filter(r => r.mes === m && r.ano === a);
+            let dM = db.despesas.filter(d => d.mes === m && d.ano === a);
+            let mM = db.manutencao.filter(mn => mn.mes === m && mn.ano === a);
+            
+            let rec = SALARIO_BASE; let cus = 0;
+            rM.forEach(r => { rec += r.bruto; cus += r.custo; });
+            dM.forEach(d => cus += d.valor); mM.forEach(m => cus += m.valor);
+            dL.push(rec - cus); dC.push(cus);
+        }
+        
+        chartInstance = new Chart(ctx.getContext('2d'), { type: 'bar', data: { labels, datasets: [{ label: 'Lucro', data: dL, backgroundColor: '#10b981' }, { label: 'Custos', data: dC, backgroundColor: '#ef4444' }] }, options: { responsive: true, maintainAspectRatio: false } });
+    }
+
+    function gerarRelatorioClienteTela() {
+        const mesFechamento = parseInt(document.getElementById('selCicloMes').value);
+        const anoAtual = dataVis.getFullYear();
+        
+        const mesAnterior = mesFechamento === 1 ? 12 : mesFechamento - 1;
+        const anoAnterior = mesFechamento === 1 ? anoAtual - 1 : anoAtual;
+        
+        const inicio = new Date(anoAnterior, mesAnterior - 1, 13);
+        const fim = new Date(anoAtual, mesFechamento - 1, 12, 23, 59, 59);
+
+        const filtradas = db.registros.filter(r => {
+            if (r.tipo !== "Hospital") return false;
+            const [dia, mes, ano] = r.data.split('/');
+            const d = new Date(ano, mes - 1, dia);
+            return d >= inicio && d <= fim;
+        }).sort((a,b) => {
+            const [da, ma, aa] = a.data.split('/');
+            const [db, mb, ab] = b.data.split('/');
+            return new Date(aa, ma-1, da) - new Date(ab, mb-1, db);
+        });
+
+        document.getElementById('repPeriodo').innerHTML = `<strong>Período:</strong> ${inicio.toLocaleDateString('pt-BR')} a ${fim.toLocaleDateString('pt-BR')}`;
+
+        let tbodyDet = document.getElementById('repTbodyDetalhes');
+        tbodyDet.innerHTML = '';
+        if(filtradas.length === 0) {
+            tbodyDet.innerHTML = `<tr><td colspan="3" style="text-align:center;">Nenhuma entrega registrada neste ciclo.</td></tr>`;
+        } else {
+            filtradas.forEach(r => {
+                tbodyDet.innerHTML += `<tr><td>${r.data}</td><td>${r.hora || '00:00'}</td><td>${r.local}</td></tr>`;
+            });
+        }
+
+        let qtdBlumenau = 0;
+        let resumoAvulso = {};
+
+        filtradas.forEach(r => {
+            let dest = r.local.toLowerCase();
+            if(dest.includes('blumenau')) {
+                qtdBlumenau++;
+            } else {
+                if(!resumoAvulso[r.local]) resumoAvulso[r.local] = { qtd: 0, valor: 0 };
+                resumoAvulso[r.local].qtd += 1;
+                resumoAvulso[r.local].valor += r.bruto;
+            }
+        });
+
+        let tbodyRes = document.getElementById('repTbodyResumo');
+        tbodyRes.innerHTML = '';
+        let totalGeral = 0;
+        let qtdTotal = filtradas.length;
+
+        if(qtdBlumenau > 0) {
+            let valBlumenau = 2000.00;
+            totalGeral += valBlumenau;
+            tbodyRes.innerHTML += `<tr><td>Blumenau</td><td class="text-right">${qtdBlumenau}</td><td class="text-right">R$ ${valBlumenau.toFixed(2)}</td></tr>`;
+        }
+
+        for(let dest in resumoAvulso) {
+            totalGeral += resumoAvulso[dest].valor;
+            tbodyRes.innerHTML += `<tr><td>${dest}</td><td class="text-right">${resumoAvulso[dest].qtd}</td><td class="text-right">R$ ${resumoAvulso[dest].valor.toFixed(2)}</td></tr>`;
+        }
+
+        tbodyRes.innerHTML += `
+            <tr style="font-weight: bold; background: #eee;">
+                <td>Total Geral</td>
+                <td class="text-right">${qtdTotal}</td>
+                <td class="text-right">R$ ${totalGeral.toFixed(2)}</td>
+            </tr>
+        `;
+
+        document.getElementById('reportOutput').style.display = 'block';
+        document.getElementById('divPrintBtn').style.display = 'block';
+        window.scrollTo({ top: document.getElementById('reportOutput').offsetTop, behavior: 'smooth' });
+    }
+
+    function criarPlanilhaXLSX(titulo, periodoTexto, linhas) {
+        const wb = XLSX.utils.book_new();
+        const sheetData = [ [titulo], [periodoTexto], [], ["Data", "Hora", "Tipo", "Local", "KM", "Valor Bruto (R$)", "Custo (R$)", "Lucro (R$)", "Observações"], ...linhas ];
+        const ws = XLSX.utils.aoa_to_sheet(sheetData);
+        ws["!merges"] = [ { s: { r: 0, c: 0 }, e: { r: 0, c: 8 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: 8 } } ];
+        ws["!cols"] = [ { wch: 10 }, { wch: 8 }, { wch: 12 }, { wch: 28 }, { wch: 8 }, { wch: 16 }, { wch: 14 }, { wch: 14 }, { wch: 30 } ];
+        XLSX.utils.book_append_sheet(wb, ws, "Relatório");
+        return wb;
+    }
+
+    function gerarXLSXHospital() {
+        const mesFechamento = parseInt(document.getElementById('selCicloMes').value);
+        const anoAtual = dataVis.getFullYear();
+        const mesAnterior = mesFechamento === 1 ? 12 : mesFechamento - 1;
+        const anoAnterior = mesFechamento === 1 ? anoAtual - 1 : anoAtual;
+        
+        const inicio = new Date(anoAnterior, mesAnterior - 1, 13);
+        const fim = new Date(anoAtual, mesFechamento - 1, 12, 23, 59, 59);
+
+        let linhas = [], tBruto = 0, tCusto = 0, tLucro = 0;
+
+        db.registros.filter(r => {
+            if (r.tipo !== "Hospital") return false;
+            const [dia, mes, ano] = r.data.split('/');
+            const d = new Date(ano, mes - 1, dia);
+            return d >= inicio && d <= fim;
+        }).forEach(r => {
+            const lucro = r.bruto - r.custo;
+            tBruto += r.bruto; tCusto += r.custo; tLucro += lucro;
+            linhas.push([ r.data, r.hora || "", r.tipo, r.local, r.km, r.bruto, r.custo, lucro, r.obs || "" ]);
+        });
+
+        linhas.push([]); linhas.push([ "TOTAL", "", "", "", "", tBruto, tCusto, tLucro, "" ]);
+        const wb = criarPlanilhaXLSX("RELATÓRIO HOSPITAL - SHARKLOG", `Período: ${inicio.toLocaleDateString('pt-BR')} até ${fim.toLocaleDateString('pt-BR')}`, linhas);
+        XLSX.writeFile(wb, "Relatorio_Hospital_13a12.xlsx");
+    }
+
+    function gerarXLSXGeral() {
+        const mStr = String(dataVis.getMonth()+1).padStart(2,'0'), aVis = dataVis.getFullYear();
+        let linhas = [], tBruto = 0, tCusto = 0, tLucro = 0;
+
+        db.registros.filter(r => r.mes === mStr && r.ano === aVis).forEach(r => {
+            const lucro = r.bruto - r.custo;
+            tBruto += r.bruto; tCusto += r.custo; tLucro += lucro;
+            linhas.push([ r.data, r.hora || "", r.tipo, r.local, r.km, r.bruto, r.custo, lucro, r.obs || "" ]);
+        });
+
+        db.despesas.filter(d => d.mes === mStr && d.ano === aVis).forEach(d => {
+            tCusto += d.valor; tLucro -= d.valor;
+            linhas.push([ d.data, "", "Gasto", d.desc, "", 0, d.valor, -d.valor, d.obs || "" ]);
+        });
+
+        db.manutencao.filter(m => m.mes === mStr && m.ano === aVis).forEach(m => {
+            tCusto += m.valor; tLucro -= m.valor;
+            linhas.push([ m.data, "", "Manutencao", m.peca, m.km, 0, m.valor, -m.valor, m.obs || "" ]);
+        });
+
+        linhas.push([]); linhas.push([ "TOTAL GERAL", "", "", "", "", tBruto, tCusto, tLucro, "" ]);
+        const wb = criarPlanilhaXLSX("RELATÓRIO GERAL MENSAL - SHARKLOG", `Mês: ${mStr}/${aVis}`, linhas);
+        XLSX.writeFile(wb, `Relatorio_Geral_${mStr}.xlsx`);
+    }
+
+    function exportarBackup() { 
+        const blob = new Blob([JSON.stringify(db)], { type: 'application/json' }); 
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); 
+        a.download = `Sharklog_Bkp_${new Date().toISOString().split('T')[0]}.json`; a.click(); 
+    }
+    
+    function importarBackup() { 
+        const input = document.createElement('input'); input.type = 'file'; 
+        input.onchange = e => { 
+            const r = new FileReader(); 
+            r.onload = ev => { 
+                try { 
+                    const d = JSON.parse(ev.target.result); 
+                    if(d.registros && Array.isArray(d.registros)) { db = d; saveDB(); location.reload(); }
+                    else alert("Backup inválido"); 
+                } catch(e){ alert("Erro ao ler arquivo"); } 
+            }; 
+            r.readAsText(e.target.files[0]); 
+        }; 
+        input.click(); 
+    }
+
+    function verDetalhes(id, tipo) { 
+        idAtual = id; tipoAtual = tipo; 
+        const lista = (tipo === 'GASTO' ? db.despesas : (tipo === 'MANUT' ? db.manutencao : db.registros));
+        const item = lista.find(x => x.id == id);
+        if(!item) return;
+        
+        let h = `<h3 style="color:var(--primary); margin:0;">${item.local || item.peca || item.desc}</h3>
+                 <p><b>Data:</b> ${item.data} ${item.hora||''}</p>
+                 <p><b>Valor:</b> R$ ${(item.bruto !== undefined ? item.bruto : item.valor).toFixed(2)}</p>`;
+        if(item.km) h += `<p><b>KM:</b> ${item.km}</p>`;
+        if(item.obs) h += `<p style="color:#ccc; border-top:1px solid #333; padding-top:5px;"><b>Obs:</b> ${item.obs}</p>`;
+        
+        document.getElementById('modalBody').innerHTML = h; 
+        document.getElementById('modal').style.display = 'flex'; 
+    }
+
+    function apagarRegistroAtual() { 
+        if(confirm('Excluir permanentemente?')) { 
+            if(tipoAtual==='VIAGEM' || tipoAtual === 'Hospital' || tipoAtual === 'Lanches' || tipoAtual === 'Extra') db.registros = db.registros.filter(x=>x.id != idAtual); 
+            else if(tipoAtual==='GASTO') db.despesas = db.despesas.filter(x=>x.id != idAtual); 
+            else db.manutencao = db.manutencao.filter(x=>x.id != idAtual); 
+            saveDB(); render(); fecharModal(); 
+        } 
+    }
+
+    checkSelecao();
+    render();
+</script>
+</body>
+</html>
