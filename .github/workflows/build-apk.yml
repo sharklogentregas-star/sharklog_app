@@ -53,16 +53,12 @@ jobs:
 
           curl -sSL "https://i.imgur.com/ryw3NT7.jpeg" -o sharklog_logo.jpg
           for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
-            mkdir -p "android/app/src/main/res/$dir"
-            rm -f "android/app/src/main/res/$dir/ic_launcher.png" \
-                  "android/app/src/main/res/$dir/ic_launcher_round.png" \
-                  "android/app/src/main/res/$dir/ic_launcher_foreground.png" \
-                  "android/app/src/main/res/$dir/ic_launcher.jpg" \
-                  "android/app/src/main/res/$dir/ic_launcher_round.jpg" \
-                  "android/app/src/main/res/$dir/ic_launcher_foreground.jpg"
-            cp sharklog_logo.jpg "android/app/src/main/res/$dir/ic_launcher.jpg"
-            cp sharklog_logo.jpg "android/app/src/main/res/$dir/ic_launcher_round.jpg"
-            cp sharklog_logo.jpg "android/app/src/main/res/$dir/ic_launcher_foreground.jpg"
+            RES_DIR="android/app/src/main/res/$dir"
+            mkdir -p "$RES_DIR"
+            find "$RES_DIR" -maxdepth 1 -type f -name "ic_launcher*" -delete
+            cp sharklog_logo.jpg "$RES_DIR/ic_launcher.jpg"
+            cp sharklog_logo.jpg "$RES_DIR/ic_launcher_round.jpg"
+            cp sharklog_logo.jpg "$RES_DIR/ic_launcher_foreground.jpg"
           done
 
           mkdir -p "android/app/src/main/res/mipmap-anydpi-v26"
@@ -168,6 +164,12 @@ jobs:
       - name: Compilar APK Debug
         run: |
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
+            RES_DIR="android/app/src/main/res/$dir"
+            if [ -d "$RES_DIR" ]; then
+              find "$RES_DIR" -maxdepth 1 -type f \( -name "ic_launcher.png" -o -name "ic_launcher_round.png" -o -name "ic_launcher_foreground.png" -o -name "ic_launcher.webp" -o -name "ic_launcher_round.webp" \) -delete
+            fi
+          done
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
