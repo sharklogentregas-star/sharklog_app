@@ -7,341 +7,254 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --card-2: #0b1220;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-2: #0284c7;
-      --ok: #22c55e;
-      --warn: #f59e0b;
-      --danger: #ef4444;
-      --border: #334155;
+      --bg: #070b14;
+      --panel: #0e1626;
+      --panel-2: #142038;
+      --border: #1e3358;
+      --text: #eef6ff;
+      --muted: #8fa6c7;
+      --shark: #00d2ff;
+      --shark-dark: #0284c7;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
+      background: radial-gradient(circle at top, #101e38 0%, var(--bg) 60%);
       color: var(--text);
-      padding-bottom: 84px;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      padding-bottom: 36px;
     }
-    header {
-      background: var(--card-2);
+    .topbar {
+      background: #060a12;
       border-bottom: 1px solid var(--border);
       padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
       position: sticky;
       top: 0;
       z-index: 20;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
     }
-    header h1 { margin: 0; font-size: 1.05rem; color: var(--accent); }
-    header small { color: var(--muted); font-size: 0.78rem; display: block; }
-    .badge-notif {
-      font-size: 0.75rem;
-      padding: 4px 8px;
-      border-radius: 999px;
-      background: #14532d;
-      color: #86efac;
-      border: 1px solid #22c55e;
-      font-weight: 700;
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-mark {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--shark), #0369a1);
+      display: grid; place-items: center; font-weight: 900; color: #04101d;
     }
-    .badge-notif.off {
-      background: #451a03;
-      color: #fcd34d;
-      border-color: #f59e0b;
+    .brand h1 { margin: 0; font-size: 1rem; letter-spacing: 0.4px; color: var(--shark); }
+    .brand small { color: var(--muted); font-size: 0.74rem; display: block; }
+    .pill {
+      font-size: 0.72rem; padding: 5px 9px; border-radius: 999px; font-weight: 700;
+      background: rgba(16, 185, 129, 0.15); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.45);
     }
-    nav {
-      display: flex;
-      gap: 6px;
-      padding: 8px 16px;
-      background: var(--card-2);
-      border-bottom: 1px solid var(--border);
-      overflow-x: auto;
+    .pill.off {
+      background: rgba(245, 158, 11, 0.15); color: #fcd34d; border-color: rgba(245, 158, 11, 0.45);
     }
-    nav button {
-      background: var(--card);
-      color: var(--text);
-      border: 1px solid var(--border);
-      padding: 8px 11px;
-      border-radius: 8px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-      font-size: 0.85rem;
+    .tabs {
+      display: flex; gap: 6px; padding: 10px 16px; overflow-x: auto;
+      background: rgba(6, 10, 18, 0.92); border-bottom: 1px solid var(--border);
     }
-    nav button.active {
-      background: var(--accent-2);
-      border-color: var(--accent);
-      color: #fff;
+    .tab-btn {
+      background: var(--panel); color: var(--muted); border: 1px solid var(--border);
+      padding: 8px 12px; border-radius: 8px; font-weight: 700; font-size: 0.82rem;
+      cursor: pointer; white-space: nowrap;
     }
-    main { max-width: 960px; margin: 14px auto; padding: 0 14px; }
-    .tab { display: none; }
-    .tab.active { display: block; }
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--shark-dark), #0369a1);
+      color: #ffffff; border-color: var(--shark);
+    }
+    .container { max-width: 1020px; margin: 14px auto; padding: 0 14px; }
+    .panel-view { display: none; }
+    .panel-view.active { display: block; }
     .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 14px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px; margin-bottom: 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
     }
-    .card h2, .card h3 { margin-top: 0; font-size: 1rem; color: var(--accent); }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
-      gap: 10px;
-    }
-    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+    .card h2, .card h3 { margin: 0 0 10px; font-size: 0.98rem; color: var(--shark); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; }
+    label { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 4px; }
     input, select {
-      width: 100%;
-      padding: 9px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--card-2);
-      color: var(--text);
-      font-size: 0.92rem;
+      width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel-2); color: var(--text); font-size: 0.9rem;
     }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .btn {
-      background: var(--accent-2);
-      color: #fff;
-      border: none;
-      padding: 10px 13px;
-      border-radius: 8px;
-      font-weight: 700;
-      cursor: pointer;
-      margin-top: 8px;
-      font-size: 0.88rem;
+      background: var(--shark-dark); color: #fff; border: 1px solid rgba(0, 210, 255, 0.35);
+      padding: 9px 13px; border-radius: 8px; font-weight: 700; font-size: 0.84rem; cursor: pointer;
     }
-    .btn.ok { background: #15803d; }
-    .btn.warn { background: #b45309; }
-    .btn.danger { background: #b91c1c; padding: 6px 10px; margin-top: 0; font-size: 0.78rem; }
-    .btn.secondary { background: #334155; }
-    .row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.86rem; }
+    .btn.green { background: #059669; border-color: #34d399; }
+    .btn.amber { background: #d97706; border-color: #fbbf24; }
+    .btn.dark { background: #1e293b; border-color: #475569; }
+    .btn.del { background: #991b1b; border-color: #f87171; padding: 5px 9px; font-size: 0.76rem; }
+    .msg { margin-top: 8px; font-size: 0.82rem; color: #6ee7b7; min-height: 18px; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
+    .kpi {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px;
+    }
+    .kpi small { color: var(--muted); font-size: 0.72rem; display: block; }
+    .kpi strong { font-size: 1.02rem; color: #fff; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.84rem; }
     th, td { border: 1px solid var(--border); padding: 7px 8px; text-align: left; }
-    th { background: var(--card-2); color: var(--accent); }
+    th { background: var(--panel-2); color: var(--shark); }
     .right { text-align: right; }
     .center { text-align: center; }
-    .status-msg { margin-top: 8px; font-size: 0.84rem; color: #86efac; }
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 10px;
-      margin-top: 10px;
-    }
-    .kpi {
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px;
-    }
-    .kpi span { font-size: 0.75rem; color: var(--muted); display: block; }
-    .kpi strong { font-size: 1.02rem; color: var(--text); }
 
     /* Calculadora */
-    .calc-display {
-      width: 100%;
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-      font-size: 1.5rem;
-      text-align: right;
-      font-weight: 700;
-      color: var(--accent);
-      margin-bottom: 10px;
+    .calc-screen {
+      width: 100%; background: #050911; border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; font-size: 1.5rem; font-weight: 800; color: var(--shark); text-align: right; margin-bottom: 10px;
     }
-    .calc-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
+    .calc-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .key {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 12px; font-size: 1rem; font-weight: 700; cursor: pointer;
     }
-    .calc-btn {
-      padding: 13px;
-      font-size: 1.05rem;
-      font-weight: 700;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--card-2);
-      color: var(--text);
-      cursor: pointer;
-    }
-    .calc-btn.op { background: #1e3a5f; color: #7dd3fc; }
-    .calc-btn.eq { background: #15803d; color: #fff; }
-    .calc-btn.clr { background: #7f1d1d; color: #fecaca; }
-
-    /* Barra fixa inferior simulando atalhos da notificação persistente */
-    .persistent-bar {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: #020617;
-      border-top: 1px solid var(--accent-2);
-      padding: 8px 10px;
-      display: flex;
-      gap: 6px;
-      justify-content: space-between;
-      z-index: 30;
-    }
-    .persistent-bar button {
-      flex: 1;
-      padding: 8px 6px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--text);
-      font-size: 0.75rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .persistent-bar button.hosp { border-color: #38bdf8; color: #7dd3fc; }
-    .persistent-bar button.avul { border-color: #22c55e; color: #86efac; }
-    .persistent-bar button.lanc { border-color: #f59e0b; color: #fcd34d; }
+    .key.op { background: #0f294a; color: #7dd3fc; }
+    .key.eq { background: #059669; color: #fff; }
+    .key.c { background: #7f1d1d; color: #fecaca; }
 
     /* Modal */
-    .modal-backdrop {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(2, 6, 23, 0.82);
-      z-index: 50;
-      align-items: center;
-      justify-content: center;
-      padding: 14px;
+    .modal {
+      display: none; position: fixed; inset: 0; background: rgba(2, 6, 15, 0.84);
+      z-index: 60; align-items: center; justify-content: center; padding: 14px;
     }
-    .modal-backdrop.open { display: flex; }
-    .modal-card {
-      background: var(--card);
-      border: 1px solid var(--accent);
-      border-radius: 12px;
-      padding: 16px;
-      width: 100%;
-      max-width: 460px;
+    .modal.open { display: flex; }
+    .modal-box {
+      background: var(--panel); border: 1px solid var(--shark); border-radius: 12px;
+      padding: 16px; width: 100%; max-width: 450px;
     }
 
-    /* Preview relatório */
-    .report-box {
-      background: #ffffff;
-      color: #0f172a;
-      border-radius: 10px;
-      padding: 16px;
-      margin-top: 12px;
+    /* Relatório preview */
+    .sheet-preview {
+      background: #fff; color: #0f172a; border-radius: 10px; padding: 16px; margin-top: 12px;
     }
-    .report-box h3, .report-box h4 { color: #0f172a; margin: 10px 0 6px; }
-    .report-box table th { background: #e2e8f0; color: #0f172a; border-color: #94a3b8; }
-    .report-box table td { border-color: #cbd5e1; }
+    .sheet-preview h3, .sheet-preview h4 { color: #0f172a; margin: 8px 0 6px; }
+    .sheet-preview table th { background: #e2e8f0; color: #0f172a; border-color: #94a3b8; }
+    .sheet-preview table td { border-color: #cbd5e1; }
   </style>
 </head>
 <body>
-  <header>
-    <div>
-      <h1>Sharklog Entregas Expressas</h1>
-      <small id="headerSub">Navegantes - SC • Relatórios .XLSX, Alarmes & Lançamentos Rápidos</small>
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark">SL</div>
+      <div>
+        <h1>Sharklog Entregas Expressas</h1>
+        <small>Ciclo 13 a 12 • Moto, Lanchonete, Hospital, Avulsas & .XLSX</small>
+      </div>
     </div>
-    <span id="badgeNotif" class="badge-notif">Notificação Ativa</span>
-  </header>
+    <span id="notifStatusPill" class="pill">Barra Ativa</span>
+  </div>
 
-  <nav>
-    <button class="active" data-tab="tab-lancamentos" onclick="abrirAba('tab-lancamentos', this)">Lançamentos</button>
-    <button data-tab="tab-relatorios" onclick="abrirAba('tab-relatorios', this)">Relatórios (.xlsx)</button>
-    <button data-tab="tab-calculadora" onclick="abrirAba('tab-calculadora', this)">Calculadora</button>
-    <button data-tab="tab-config" onclick="abrirAba('tab-config', this)">Configurações</button>
-  </nav>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="trocarAba('aba-operacao', this)">Operação & Moto</button>
+    <button class="tab-btn" onclick="trocarAba('aba-relatorios', this)">Relatórios (.xlsx)</button>
+    <button class="tab-btn" onclick="trocarAba('aba-calculadora', this)">Calculadora</button>
+    <button class="tab-btn" onclick="trocarAba('aba-config', this)">Configurações</button>
+  </div>
 
-  <main>
-    <!-- ABA LANÇAMENTOS -->
-    <section id="tab-lancamentos" class="tab active">
+  <div class="container">
+    <!-- ABA OPERAÇÃO & MOTO -->
+    <section id="aba-operacao" class="panel-view active">
       <div class="card">
-        <h2>Ações Rápidas da Notificação Persistente</h2>
-        <div class="row-actions">
-          <button class="btn" onclick="abrirModal('modal-hospital')">+ Corrida Hospital</button>
-          <button class="btn ok" onclick="abrirModal('modal-avulsa')">+ Corrida Avulsa</button>
-          <button class="btn warn" onclick="abrirModal('modal-lanchonete')">+ Dia na Lanchonete</button>
-          <button class="btn secondary" onclick="dispararAlertaChamado()">Testar Chamado (Dia/Noite)</button>
+        <h2>Atalhos Rápidos & Chamados</h2>
+        <div class="actions">
+          <button class="btn" onclick="abrirModalAcao('hospital')">+ Corrida Hospital</button>
+          <button class="btn green" onclick="abrirModalAcao('avulsa')">+ Corrida Avulsa</button>
+          <button class="btn amber" onclick="abrirModalAcao('lanchonete')">+ Dia na Lanchonete</button>
+          <button class="btn dark" onclick="dispararAlertaAutomatico()">Testar Alarme (Dia/Noite)</button>
         </div>
-        <div id="msgRapido" class="status-msg"></div>
+        <div id="msgAcao" class="msg"></div>
       </div>
 
       <div class="card">
-        <h3>Registrar Gasto / Custo Mensal</h3>
+        <h2>Gastos com a Moto, Manutenção e Despesas</h2>
         <div class="grid">
           <div>
             <label>Data (DD/MM/AAAA)</label>
-            <input type="text" id="gastoData" placeholder="15/12/2026" />
+            <input type="text" id="motoData" placeholder="15/12/2026" />
           </div>
           <div>
-            <label>Descrição (Ex.: Combustível, Óleo, Peça)</label>
-            <input type="text" id="gastoDesc" placeholder="Etanol / Manutenção" />
+            <label>Tipo de Gasto</label>
+            <select id="motoTipo">
+              <option value="Combustível / Etanol">Combustível / Etanol</option>
+              <option value="Óleo / Filtro">Óleo / Filtro</option>
+              <option value="Pneus / Freios / Relação">Pneus / Freios / Relação</option>
+              <option value="Motor / Peças / Oficina">Motor / Peças / Oficina</option>
+              <option value="Outras Despesas">Outras Despesas</option>
+            </select>
           </div>
           <div>
-            <label>KM (opcional)</label>
-            <input type="number" step="0.1" id="gastoKm" value="0" />
+            <label>Descrição / Peça</label>
+            <input type="text" id="motoDesc" placeholder="Ex.: Motul 5000+ / Pastilha / Etanol" />
           </div>
           <div>
-            <label>Valor do Gasto (R$)</label>
-            <input type="number" step="0.01" id="gastoValor" value="0" />
+            <label>KM da Moto</label>
+            <input type="number" step="0.1" id="motoKm" value="0" />
+          </div>
+          <div>
+            <label>Valor Gasto (R$)</label>
+            <input type="number" step="0.01" id="motoValor" value="0" />
           </div>
         </div>
-        <button class="btn" onclick="adicionarGasto()">Salvar Gasto</button>
-        <div id="msgGasto" class="status-msg"></div>
-      </div>
+        <div class="actions">
+          <button class="btn amber" onclick="registrarGastoMoto()">Salvar Gasto da Moto</button>
+        </div>
+        <div id="msgMoto" class="msg"></div>
 
-      <div class="card">
-        <h3>Histórico de Corridas e Noites na Lanchonete</h3>
         <table>
           <thead>
             <tr>
               <th>Data</th>
-              <th>Categoria</th>
-              <th>Destino / Detalhe</th>
-              <th class="right">KM</th>
-              <th class="right">Valor</th>
-              <th class="center">Ação</th>
-            </tr>
-          </thead>
-          <tbody id="tbodyLancamentos"></tbody>
-        </table>
-      </div>
-
-      <div class="card">
-        <h3>Gastos e Custos Lançados</h3>
-        <table>
-          <thead>
-            <tr>
-              <th>Data</th>
+              <th>Tipo</th>
               <th>Descrição</th>
               <th class="right">KM</th>
               <th class="right">Valor</th>
               <th class="center">Ação</th>
             </tr>
           </thead>
-          <tbody id="tbodyGastos"></tbody>
+          <tbody id="listaGastosMoto"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>Corridas (Hospital / Avulsa) e Noites na Lanchonete</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Hora</th>
+              <th>Origem / Tipo</th>
+              <th>Destino / Detalhe</th>
+              <th class="right">KM</th>
+              <th class="right">Valor</th>
+              <th class="center">Ação</th>
+            </tr>
+          </thead>
+          <tbody id="listaMovimentos"></tbody>
         </table>
       </div>
     </section>
 
     <!-- ABA RELATÓRIOS .XLSX -->
-    <section id="tab-relatorios" class="tab">
+    <section id="aba-relatorios" class="panel-view">
       <div class="card">
-        <h2>Gerar Relatórios em .XLSX</h2>
+        <h2>Exportar Relatórios em .XLSX</h2>
         <div class="grid">
           <div>
-            <label>Contratante (Relatório Hospital)</label>
-            <input type="text" id="repContratante" value="REDEH Cristã" />
+            <label>Contratante (Hospital)</label>
+            <input type="text" id="relContratante" value="REDEH Cristã" />
           </div>
           <div>
-            <label>Período / Mês de Referência</label>
-            <input type="text" id="repPeriodoTexto" value="Novembro/2026" />
+            <label>Período / Referência</label>
+            <input type="text" id="relPeriodo" value="Novembro/2026" />
           </div>
           <div>
             <label>Mês Fechamento Ciclo (13 a 12)</label>
-            <select id="repMesCiclo">
+            <select id="relMes">
               <option value="1">Janeiro (13/12 a 12/01)</option>
               <option value="2">Fevereiro (13/01 a 12/02)</option>
               <option value="3">Março (13/02 a 12/03)</option>
@@ -357,60 +270,60 @@
             </select>
           </div>
           <div>
-            <label>Ano do Fechamento</label>
-            <input type="number" id="repAnoCiclo" value="2026" />
+            <label>Ano Fechamento</label>
+            <input type="number" id="relAno" value="2026" />
           </div>
         </div>
 
-        <div class="row-actions">
-          <button class="btn secondary" onclick="renderizarPreviewRelatorio()">Visualizar na Tela</button>
-          <button class="btn" onclick="gerarXLSXHospital()">Baixar Relatório Hospital (.xlsx)</button>
-          <button class="btn ok" onclick="gerarXLSXGeral()">Baixar Relatório Geral / Lucro (.xlsx)</button>
+        <div class="actions">
+          <button class="btn dark" onclick="atualizarRelatorioTela()">Atualizar Resumo</button>
+          <button class="btn" onclick="baixarRelatorioHospitalXLSX()">Gerar Relatório Hospital (.xlsx)</button>
+          <button class="btn green" onclick="baixarRelatorioGeralXLSX()">Gerar Relatório Geral / Lucro (.xlsx)</button>
         </div>
-        <div id="msgRelatorio" class="status-msg"></div>
+        <div id="msgRel" class="msg"></div>
 
-        <div class="kpi-grid" id="kpiResumo"></div>
-        <div id="previewRelatorio" class="report-box" style="display:none;"></div>
+        <div class="kpis" id="kpisFinanceiros"></div>
+        <div id="previewHospital" class="sheet-preview" style="display:none;"></div>
       </div>
     </section>
 
     <!-- ABA CALCULADORA -->
-    <section id="tab-calculadora" class="tab">
+    <section id="aba-calculadora" class="panel-view">
       <div class="card">
-        <h2>Calculadora Sharklog</h2>
-        <input type="text" id="calcVisor" class="calc-display" value="0" readonly />
-        <div class="calc-grid">
-          <button class="calc-btn clr" onclick="calcLimpar()">C</button>
-          <button class="calc-btn op" onclick="calcApagar()">⌫</button>
-          <button class="calc-btn op" onclick="calcPorcento()">%</button>
-          <button class="calc-btn op" onclick="calcInserir('/')">÷</button>
+        <h2>Calculadora</h2>
+        <input type="text" id="calcTela" class="calc-screen" value="0" readonly />
+        <div class="calc-keys">
+          <button class="key c" onclick="cLimpar()">C</button>
+          <button class="key op" onclick="cBack()">⌫</button>
+          <button class="key op" onclick="cPct()">%</button>
+          <button class="key op" onclick="cAdd('/')">÷</button>
 
-          <button class="calc-btn" onclick="calcInserir('7')">7</button>
-          <button class="calc-btn" onclick="calcInserir('8')">8</button>
-          <button class="calc-btn" onclick="calcInserir('9')">9</button>
-          <button class="calc-btn op" onclick="calcInserir('*')">×</button>
+          <button class="key" onclick="cAdd('7')">7</button>
+          <button class="key" onclick="cAdd('8')">8</button>
+          <button class="key" onclick="cAdd('9')">9</button>
+          <button class="key op" onclick="cAdd('*')">×</button>
 
-          <button class="calc-btn" onclick="calcInserir('4')">4</button>
-          <button class="calc-btn" onclick="calcInserir('5')">5</button>
-          <button class="calc-btn" onclick="calcInserir('6')">6</button>
-          <button class="calc-btn op" onclick="calcInserir('-')">-</button>
+          <button class="key" onclick="cAdd('4')">4</button>
+          <button class="key" onclick="cAdd('5')">5</button>
+          <button class="key" onclick="cAdd('6')">6</button>
+          <button class="key op" onclick="cAdd('-')">-</button>
 
-          <button class="calc-btn" onclick="calcInserir('1')">1</button>
-          <button class="calc-btn" onclick="calcInserir('2')">2</button>
-          <button class="calc-btn" onclick="calcInserir('3')">3</button>
-          <button class="calc-btn op" onclick="calcInserir('+')">+</button>
+          <button class="key" onclick="cAdd('1')">1</button>
+          <button class="key" onclick="cAdd('2')">2</button>
+          <button class="key" onclick="cAdd('3')">3</button>
+          <button class="key op" onclick="cAdd('+')">+</button>
 
-          <button class="calc-btn" onclick="calcInserir('0')">0</button>
-          <button class="calc-btn" onclick="calcInserir('.')">.</button>
-          <button class="calc-btn op" onclick="calcCustoPorKm()">KM×Custo</button>
-          <button class="calc-btn eq" onclick="calcIgual()">=</button>
+          <button class="key" onclick="cAdd('0')">0</button>
+          <button class="key" onclick="cAdd('.')">.</button>
+          <button class="key op" onclick="cSimularKm()">R$/KM</button>
+          <button class="key eq" onclick="cCalc()">=</button>
         </div>
-        <div id="msgCalc" class="status-msg"></div>
+        <div id="msgCalc" class="msg"></div>
       </div>
     </section>
 
     <!-- ABA CONFIGURAÇÕES -->
-    <section id="tab-config" class="tab">
+    <section id="aba-config" class="panel-view">
       <div class="card">
         <h2>Empresa, Contrato e Custo por KM</h2>
         <div class="grid">
@@ -427,63 +340,62 @@
             <input type="number" step="0.01" id="cfgFixoBlumenau" value="2000.00" />
           </div>
           <div>
-            <label>Custo Operacional por KM (R$/km)</label>
+            <label>Custo Estimado por KM (R$/km)</label>
             <input type="number" step="0.01" id="cfgCustoKm" value="0.45" />
           </div>
         </div>
-        <button class="btn" onclick="salvarConfigGeral()">Salvar Configurações</button>
-        <div id="msgConfig" class="status-msg"></div>
+        <div class="actions">
+          <button class="btn" onclick="salvarConfigs()">Salvar Configurações</button>
+        </div>
+        <div id="msgCfg" class="msg"></div>
       </div>
 
       <div class="card">
-        <h2>Alarmes de Chamado (Dia e Noite)</h2>
+        <h2>Modelos de Alarme de Chamado (Dia e Noite)</h2>
         <div class="grid">
           <div>
-            <label>Início do Turno Noite (Hora 0-23)</label>
+            <label>Início do Turno Noite (Hora)</label>
             <input type="number" min="0" max="23" id="cfgHoraNoite" value="19" />
           </div>
           <div>
-            <label>Modelo de Alarme - DIA</label>
+            <label>Alarme durante o DIA</label>
             <select id="cfgAlarmeDia">
-              <option value="suave">Alerta Suave (Bipe Duplo)</option>
-              <option value="padrao" selected>Chamado Padrão (Pulso Médio)</option>
-              <option value="urgente">Sirene Urgente (Alta Frequência)</option>
+              <option value="suave">Alerta Suave (Dia)</option>
+              <option value="padrao" selected>Chamado Padrão (Dia)</option>
+              <option value="urgente">Sirene Urgente (Dia)</option>
             </select>
           </div>
           <div>
-            <label>Modelo de Alarme - NOITE</label>
+            <label>Alarme durante a NOITE</label>
             <select id="cfgAlarmeNoite">
-              <option value="suave">Alerta Suave (Despertar Gradual)</option>
-              <option value="padrao">Chamado Padrão (Pulso Médio)</option>
-              <option value="urgente" selected>Sirene Urgente Madrugada</option>
+              <option value="suave">Alerta Suave (Noite)</option>
+              <option value="padrao">Chamado Padrão (Noite)</option>
+              <option value="urgente" selected>Sirene Forte Madrugada (Noite)</option>
             </select>
           </div>
           <div>
             <label>Duração do Toque (segundos)</label>
-            <input type="number" min="1" max="20" id="cfgDuracaoAlarme" value="4" />
+            <input type="number" min="1" max="20" id="cfgDuracao" value="4" />
           </div>
         </div>
-        <div class="row-actions">
-          <button class="btn" onclick="salvarConfigGeral()">Salvar Alarmes</button>
-          <button class="btn secondary" onclick="tocarAlarmeModelo('dia')">Testar Modelo DIA</button>
-          <button class="btn warn" onclick="tocarAlarmeModelo('noite')">Testar Modelo NOITE</button>
+        <div class="actions">
+          <button class="btn" onclick="salvarConfigs()">Salvar Alarmes</button>
+          <button class="btn dark" onclick="tocarAlarme('dia')">Testar Alarme DIA</button>
+          <button class="btn amber" onclick="tocarAlarme('noite')">Testar Alarme NOITE</button>
         </div>
       </div>
 
       <div class="card">
-        <h2>Notificação Persistente</h2>
-        <p style="color:var(--muted); font-size:0.85rem; margin-top:0;">
-          Mantém os atalhos de Lanchonete, Corrida Hospital e Corrida Avulsa disponíveis na barra inferior do app e dispara notificação persistente quando o plugin nativo do Capacitor estiver ativo.
-        </p>
-        <div class="row-actions">
-          <button class="btn ok" onclick="ativarNotificacaoPersistente(true)">Ativar Notificação Persistente</button>
-          <button class="btn secondary" onclick="ativarNotificacaoPersistente(false)">Desativar Notificação Persistente</button>
+        <h2>Notificação Persistente na Barra do Celular</h2>
+        <div class="actions">
+          <button class="btn green" onclick="configurarNotifBarra(true)">Ativar na Barra do Celular</button>
+          <button class="btn dark" onclick="configurarNotifBarra(false)">Remover da Barra</button>
         </div>
-        <div id="msgNotif" class="status-msg"></div>
+        <div id="msgBarra" class="msg"></div>
       </div>
 
       <div class="card">
-        <h2>Destinos Cadastrados</h2>
+        <h2>Adicionar / Gerenciar Destinos</h2>
         <div class="grid">
           <div>
             <label>Nome do Destino</label>
@@ -498,104 +410,98 @@
             <input type="number" step="0.01" id="destValor" value="0" />
           </div>
           <div>
-            <label>Cobrança</label>
+            <label>Tipo de Cobrança</label>
             <select id="destCobranca">
-              <option value="avulso">Avulso</option>
+              <option value="avulso">Avulso (por corrida)</option>
               <option value="fixo_mensal">Fixo Mensal</option>
             </select>
           </div>
         </div>
-        <button class="btn ok" onclick="salvarDestino()">Salvar Destino</button>
+        <div class="actions">
+          <button class="btn green" onclick="adicionarDestino()">Adicionar Destino</button>
+        </div>
         <table>
           <thead>
             <tr>
               <th>Destino</th>
               <th class="right">KM</th>
               <th class="right">Valor</th>
-              <th>Tipo</th>
+              <th>Cobrança</th>
               <th class="center">Ação</th>
             </tr>
           </thead>
-          <tbody id="tbodyDestinos"></tbody>
+          <tbody id="listaDestinos"></tbody>
         </table>
       </div>
     </section>
-  </main>
-
-  <!-- BARRA INFERIOR DE ATALHOS DA NOTIFICAÇÃO PERSISTENTE -->
-  <div class="persistent-bar" id="persistentBar">
-    <button class="hosp" onclick="abrirModal('modal-hospital')">+ Hospital</button>
-    <button class="avul" onclick="abrirModal('modal-avulsa')">+ Avulsa</button>
-    <button class="lanc" onclick="abrirModal('modal-lanchonete')">+ Lanchonete</button>
   </div>
 
-  <!-- MODAL 1: CORRIDA HOSPITAL (data, destino, valor) -->
-  <div class="modal-backdrop" id="modal-hospital">
-    <div class="modal-card">
+  <!-- MODAL HOSPITAL -->
+  <div class="modal" id="modal-hospital">
+    <div class="modal-box">
       <h3>Adicionar Corrida do Hospital</h3>
       <label>Data (DD/MM/AAAA)</label>
-      <input type="text" id="mHospData" placeholder="15/12/2026" />
+      <input type="text" id="mhData" placeholder="15/12/2026" />
       <label style="margin-top:8px;">Hora</label>
-      <input type="time" id="mHospHora" value="08:00" />
+      <input type="time" id="mhHora" value="08:00" />
       <label style="margin-top:8px;">Destino</label>
-      <input type="text" id="mHospDestino" list="listaDestinosSugeridos" placeholder="Ex.: Blumenau" />
+      <input type="text" id="mhDestino" list="dlDestinos" placeholder="Ex.: Blumenau" />
       <label style="margin-top:8px;">Valor (R$)</label>
-      <input type="number" step="0.01" id="mHospValor" value="0" />
+      <input type="number" step="0.01" id="mhValor" value="0" />
       <label style="margin-top:8px;">KM (opcional)</label>
-      <input type="number" step="0.1" id="mHospKm" value="0" />
-      <div class="row-actions" style="margin-top:12px;">
-        <button class="btn ok" onclick="confirmarModalHospital()">Salvar Hospital</button>
-        <button class="btn secondary" onclick="fecharModais()">Cancelar</button>
+      <input type="number" step="0.1" id="mhKm" value="0" />
+      <div class="actions">
+        <button class="btn" onclick="salvarHospital()">Salvar</button>
+        <button class="btn dark" onclick="fecharModais()">Cancelar</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL 2: CORRIDA AVULSA (data, destino, km e valor) -->
-  <div class="modal-backdrop" id="modal-avulsa">
-    <div class="modal-card">
+  <!-- MODAL AVULSA -->
+  <div class="modal" id="modal-avulsa">
+    <div class="modal-box">
       <h3>Adicionar Corrida Avulsa</h3>
       <label>Data (DD/MM/AAAA)</label>
-      <input type="text" id="mAvulData" placeholder="15/12/2026" />
+      <input type="text" id="maData" placeholder="15/12/2026" />
       <label style="margin-top:8px;">Hora</label>
-      <input type="time" id="mAvulHora" value="14:00" />
+      <input type="time" id="maHora" value="14:00" />
       <label style="margin-top:8px;">Destino</label>
-      <input type="text" id="mAvulDestino" list="listaDestinosSugeridos" placeholder="Ex.: Itapema" />
+      <input type="text" id="maDestino" list="dlDestinos" placeholder="Ex.: Itapema" />
       <label style="margin-top:8px;">KM</label>
-      <input type="number" step="0.1" id="mAvulKm" value="0" />
+      <input type="number" step="0.1" id="maKm" value="0" />
       <label style="margin-top:8px;">Valor (R$)</label>
-      <input type="number" step="0.01" id="mAvulValor" value="0" />
-      <div class="row-actions" style="margin-top:12px;">
-        <button class="btn ok" onclick="confirmarModalAvulsa()">Salvar Avulsa</button>
-        <button class="btn secondary" onclick="fecharModais()">Cancelar</button>
+      <input type="number" step="0.01" id="maValor" value="0" />
+      <div class="actions">
+        <button class="btn green" onclick="salvarAvulsa()">Salvar</button>
+        <button class="btn dark" onclick="fecharModais()">Cancelar</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL 3: DIA NA LANCHONETE (valor ganho, km rodado na noite, quantidade de entregas) -->
-  <div class="modal-backdrop" id="modal-lanchonete">
-    <div class="modal-card">
-      <h3>Adicionar Dia na Lanchonete</h3>
+  <!-- MODAL LANCHONETE -->
+  <div class="modal" id="modal-lanchonete">
+    <div class="modal-box">
+      <h3>Dia na Lanchonete</h3>
       <label>Data (DD/MM/AAAA)</label>
-      <input type="text" id="mLancData" placeholder="15/12/2026" />
+      <input type="text" id="mlData" placeholder="15/12/2026" />
       <label style="margin-top:8px;">Valor Ganho (R$)</label>
-      <input type="number" step="0.01" id="mLancValor" value="0" />
+      <input type="number" step="0.01" id="mlValor" value="0" />
       <label style="margin-top:8px;">KM Rodado na Noite</label>
-      <input type="number" step="0.1" id="mLancKm" value="0" />
+      <input type="number" step="0.1" id="mlKm" value="0" />
       <label style="margin-top:8px;">Quantidade de Entregas</label>
-      <input type="number" step="1" id="mLancQtd" value="0" />
-      <div class="row-actions" style="margin-top:12px;">
-        <button class="btn warn" onclick="confirmarModalLanchonete()">Salvar Noite na Lanchonete</button>
-        <button class="btn secondary" onclick="fecharModais()">Cancelar</button>
+      <input type="number" step="1" id="mlQtd" value="0" />
+      <div class="actions">
+        <button class="btn amber" onclick="salvarLanchonete()">Salvar</button>
+        <button class="btn dark" onclick="fecharModais()">Cancelar</button>
       </div>
     </div>
   </div>
 
-  <datalist id="listaDestinosSugeridos"></datalist>
+  <datalist id="dlDestinos"></datalist>
 
   <script>
-    const DB_KEY = "sharklog_app_v3";
-
-    const estadoPadrao = {
+    const KEY = "sharklog_db_classico_v1";
+    const padrao = {
       empresa: {
         contratada: "Sharklog Entregas Expressas",
         assinatura: "João Vitor Boa Ventura - Sharklog Entregas Expressas",
@@ -604,51 +510,46 @@
       },
       alarme: {
         horaNoite: 19,
-        modeloDia: "padrao",
-        modeloNoite: "urgente",
-        duracaoSeg: 4
+        dia: "padrao",
+        noite: "urgente",
+        duracao: 4
       },
-      notificacaoPersistente: true,
+      barraAtiva: true,
       destinos: [
         { nome: "Blumenau", km: 110, valor: 2000.00, cobranca: "fixo_mensal" },
         { nome: "Florianópolis", km: 220, valor: 360.00, cobranca: "avulso" },
         { nome: "Itajaí", km: 20, valor: 80.00, cobranca: "avulso" },
         { nome: "Itapema", km: 80, valor: 150.00, cobranca: "avulso" }
       ],
-      lancamentos: [],
-      gastos: []
+      movimentos: [],
+      gastosMoto: []
     };
 
-    let db = carregarDB();
+    let db = carregar();
 
-    function carregarDB() {
+    function carregar() {
       try {
-        const raw = localStorage.getItem(DB_KEY);
-        if (!raw) return structuredClone(estadoPadrao);
-        const parsed = JSON.parse(raw);
+        const r = localStorage.getItem(KEY);
+        if (!r) return structuredClone(padrao);
+        const p = JSON.parse(r);
         return {
-          empresa: { ...estadoPadrao.empresa, ...(parsed.empresa || {}) },
-          alarme: { ...estadoPadrao.alarme, ...(parsed.alarme || {}) },
-          notificacaoPersistente: parsed.notificacaoPersistente !== undefined ? parsed.notificacaoPersistente : true,
-          destinos: Array.isArray(parsed.destinos) && parsed.destinos.length ? parsed.destinos : structuredClone(estadoPadrao.destinos),
-          lancamentos: Array.isArray(parsed.lancamentos) ? parsed.lancamentos : [],
-          gastos: Array.isArray(parsed.gastos) ? parsed.gastos : []
+          empresa: { ...padrao.empresa, ...(p.empresa || {}) },
+          alarme: { ...padrao.alarme, ...(p.alarme || {}) },
+          barraAtiva: p.barraAtiva !== undefined ? p.barraAtiva : true,
+          destinos: Array.isArray(p.destinos) && p.destinos.length ? p.destinos : structuredClone(padrao.destinos),
+          movimentos: Array.isArray(p.movimentos) ? p.movimentos : [],
+          gastosMoto: Array.isArray(p.gastosMoto) ? p.gastosMoto : []
         };
       } catch (_) {
-        return structuredClone(estadoPadrao);
+        return structuredClone(padrao);
       }
     }
 
-    function salvarDB() {
-      localStorage.setItem(DB_KEY, JSON.stringify(db));
-      sincronizarArquivoInterno();
-    }
-
-    async function sincronizarArquivoInterno() {
+    function salvar() {
+      localStorage.setItem(KEY, JSON.stringify(db));
       try {
-        const cap = window.Capacitor;
-        if (cap && cap.Plugins && cap.Plugins.Filesystem) {
-          await cap.Plugins.Filesystem.writeFile({
+        if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem) {
+          window.Capacitor.Plugins.Filesystem.writeFile({
             path: "sharklog_internal_db.json",
             data: JSON.stringify(db),
             directory: "DOCUMENTS",
@@ -658,648 +559,468 @@
       } catch (_) {}
     }
 
-    function hojeBR() {
+    function hoje() {
       const d = new Date();
       return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
     }
 
-    function horaAtualHHMM() {
+    function horaAgora() {
       const d = new Date();
       return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
     }
 
-    function formatDataCurta(dataStr) {
-      const p = String(dataStr || "").trim().split("/");
-      if (p.length >= 2) return `${p[0].padStart(2, "0")}/${p[1].padStart(2, "0")}`;
-      return dataStr || "";
-    }
-
-    function parseDataBR(dataStr) {
-      const p = String(dataStr || "").trim().split("/");
+    function parseData(s) {
+      const p = String(s || "").trim().split("/");
       if (p.length !== 3) return null;
-      const d = parseInt(p[0], 10);
-      const m = parseInt(p[1], 10);
-      const a = parseInt(p[2], 10);
+      const d = parseInt(p[0], 10), m = parseInt(p[1], 10), a = parseInt(p[2], 10);
       if (!d || !m || !a) return null;
       return new Date(a, m - 1, d);
+    }
+
+    function dataCurta(s) {
+      const p = String(s || "").trim().split("/");
+      return p.length >= 2 ? `${p[0].padStart(2, "0")}/${p[1].padStart(2, "0")}` : s;
     }
 
     function norm(s) {
       return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
     }
 
-    function brl(v) {
+    function moeda(v) {
       return "R$ " + Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
-    function abrirAba(id, btn) {
-      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
-      document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+    function trocarAba(id, btn) {
+      document.querySelectorAll(".panel-view").forEach(v => v.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
       document.getElementById(id).classList.add("active");
       if (btn) btn.classList.add("active");
-      if (id === "tab-relatorios") renderizarPreviewRelatorio();
+      if (id === "aba-relatorios") atualizarRelatorioTela();
     }
 
-    function abrirModal(modalId) {
-      const h = hojeBR();
-      const hr = horaAtualHHMM();
-      if (modalId === "modal-hospital") {
-        if (!document.getElementById("mHospData").value) document.getElementById("mHospData").value = h;
-        document.getElementById("mHospHora").value = hr;
-      } else if (modalId === "modal-avulsa") {
-        if (!document.getElementById("mAvulData").value) document.getElementById("mAvulData").value = h;
-        document.getElementById("mAvulHora").value = hr;
-      } else if (modalId === "modal-lanchonete") {
-        if (!document.getElementById("mLancData").value) document.getElementById("mLancData").value = h;
+    function abrirModalAcao(tipo) {
+      fecharModais();
+      if (tipo === "hospital") {
+        if (!document.getElementById("mhData").value) document.getElementById("mhData").value = hoje();
+        document.getElementById("mhHora").value = horaAgora();
+        document.getElementById("modal-hospital").classList.add("open");
+      } else if (tipo === "avulsa") {
+        if (!document.getElementById("maData").value) document.getElementById("maData").value = hoje();
+        document.getElementById("maHora").value = horaAgora();
+        document.getElementById("modal-avulsa").classList.add("open");
+      } else if (tipo === "lanchonete") {
+        if (!document.getElementById("mlData").value) document.getElementById("mlData").value = hoje();
+        document.getElementById("modal-lanchonete").classList.add("open");
       }
-      document.getElementById(modalId).classList.add("open");
     }
 
     function fecharModais() {
-      document.querySelectorAll(".modal-backdrop").forEach(m => m.classList.remove("open"));
+      document.querySelectorAll(".modal").forEach(m => m.classList.remove("open"));
     }
 
-    function confirmarModalHospital() {
-      const data = document.getElementById("mHospData").value.trim() || hojeBR();
-      const hora = document.getElementById("mHospHora").value.trim() || horaAtualHHMM();
-      const destino = document.getElementById("mHospDestino").value.trim();
-      const valor = parseFloat(document.getElementById("mHospValor").value) || 0;
-      const km = parseFloat(document.getElementById("mHospKm").value) || 0;
+    function salvarHospital() {
+      const data = document.getElementById("mhData").value.trim() || hoje();
+      const hora = document.getElementById("mhHora").value.trim() || horaAgora();
+      const destino = document.getElementById("mhDestino").value.trim();
+      const valor = parseFloat(document.getElementById("mhValor").value) || 0;
+      const km = parseFloat(document.getElementById("mhKm").value) || 0;
       if (!destino) return;
-
-      db.lancamentos.push({
-        id: Date.now(),
-        data,
-        hora,
-        categoria: "hospital",
-        destino,
-        km,
-        valor,
-        qtdEntregas: 1
-      });
-      salvarDB();
-      renderizarTabelas();
-      fecharModais();
-      document.getElementById("msgRapido").textContent = `Corrida do hospital (${destino}) adicionada.`;
+      db.movimentos.push({ id: Date.now(), data, hora, origem: "hospital", destino, km, valor, entregas: 1 });
+      salvar(); renderTudo(); fecharModais();
+      document.getElementById("msgAcao").textContent = `Corrida Hospital (${destino}) salva.`;
     }
 
-    function confirmarModalAvulsa() {
-      const data = document.getElementById("mAvulData").value.trim() || hojeBR();
-      const hora = document.getElementById("mAvulHora").value.trim() || horaAtualHHMM();
-      const destino = document.getElementById("mAvulDestino").value.trim();
-      const km = parseFloat(document.getElementById("mAvulKm").value) || 0;
-      const valor = parseFloat(document.getElementById("mAvulValor").value) || 0;
+    function salvarAvulsa() {
+      const data = document.getElementById("maData").value.trim() || hoje();
+      const hora = document.getElementById("maHora").value.trim() || horaAgora();
+      const destino = document.getElementById("maDestino").value.trim();
+      const km = parseFloat(document.getElementById("maKm").value) || 0;
+      const valor = parseFloat(document.getElementById("maValor").value) || 0;
       if (!destino) return;
+      db.movimentos.push({ id: Date.now(), data, hora, origem: "avulsa", destino, km, valor, entregas: 1 });
+      salvar(); renderTudo(); fecharModais();
+      document.getElementById("msgAcao").textContent = `Corrida Avulsa (${destino}) salva.`;
+    }
 
-      db.lancamentos.push({
-        id: Date.now(),
-        data,
-        hora,
-        categoria: "avulsa",
-        destino,
-        km,
-        valor,
-        qtdEntregas: 1
+    function salvarLanchonete() {
+      const data = document.getElementById("mlData").value.trim() || hoje();
+      const valor = parseFloat(document.getElementById("mlValor").value) || 0;
+      const km = parseFloat(document.getElementById("mlKm").value) || 0;
+      const entregas = parseInt(document.getElementById("mlQtd").value, 10) || 0;
+      db.movimentos.push({
+        id: Date.now(), data, hora: horaAgora(), origem: "lanchonete",
+        destino: `Lanchonete (${entregas} entregas)`, km, valor, entregas
       });
-      salvarDB();
-      renderizarTabelas();
-      fecharModais();
-      document.getElementById("msgRapido").textContent = `Corrida avulsa (${destino}) adicionada.`;
+      salvar(); renderTudo(); fecharModais();
+      document.getElementById("msgAcao").textContent = `Noite na Lanchonete salva (${moeda(valor)} • ${km} km).`;
     }
 
-    function confirmarModalLanchonete() {
-      const data = document.getElementById("mLancData").value.trim() || hojeBR();
-      const valor = parseFloat(document.getElementById("mLancValor").value) || 0;
-      const km = parseFloat(document.getElementById("mLancKm").value) || 0;
-      const qtdEntregas = parseInt(document.getElementById("mLancQtd").value, 10) || 0;
-
-      db.lancamentos.push({
-        id: Date.now(),
-        data,
-        hora: horaAtualHHMM(),
-        categoria: "lanchonete",
-        destino: `Lanchonete (${qtdEntregas} entregas)`,
-        km,
-        valor,
-        qtdEntregas
-      });
-      salvarDB();
-      renderizarTabelas();
-      fecharModais();
-      document.getElementById("msgRapido").textContent = `Noite na lanchonete salva (${brl(valor)} • ${km} km • ${qtdEntregas} entregas).`;
+    function registrarGastoMoto() {
+      const data = document.getElementById("motoData").value.trim() || hoje();
+      const tipo = document.getElementById("motoTipo").value;
+      const desc = document.getElementById("motoDesc").value.trim() || tipo;
+      const km = parseFloat(document.getElementById("motoKm").value) || 0;
+      const valor = parseFloat(document.getElementById("motoValor").value) || 0;
+      db.gastosMoto.push({ id: Date.now(), data, tipo, desc, km, valor });
+      salvar(); renderTudo();
+      document.getElementById("motoDesc").value = "";
+      document.getElementById("motoKm").value = "0";
+      document.getElementById("motoValor").value = "0";
+      document.getElementById("msgMoto").textContent = "Gasto da moto salvo.";
     }
 
-    function adicionarGasto() {
-      const data = document.getElementById("gastoData").value.trim() || hojeBR();
-      const desc = document.getElementById("gastoDesc").value.trim() || "Gasto";
-      const km = parseFloat(document.getElementById("gastoKm").value) || 0;
-      const valor = parseFloat(document.getElementById("gastoValor").value) || 0;
-
-      db.gastos.push({ id: Date.now(), data, desc, km, valor });
-      salvarDB();
-      renderizarTabelas();
-      document.getElementById("gastoDesc").value = "";
-      document.getElementById("gastoKm").value = "0";
-      document.getElementById("gastoValor").value = "0";
-      document.getElementById("msgGasto").textContent = "Gasto registrado.";
+    function delMovimento(id) {
+      db.movimentos = db.movimentos.filter(m => m.id !== id);
+      salvar(); renderTudo();
     }
 
-    function excluirLancamento(id) {
-      db.lancamentos = db.lancamentos.filter(x => x.id !== id);
-      salvarDB();
-      renderizarTabelas();
+    function delGastoMoto(id) {
+      db.gastosMoto = db.gastosMoto.filter(g => g.id !== id);
+      salvar(); renderTudo();
     }
 
-    function excluirGasto(id) {
-      db.gastos = db.gastos.filter(x => x.id !== id);
-      salvarDB();
-      renderizarTabelas();
-    }
-
-    function renderizarTabelas() {
-      const tbL = document.getElementById("tbodyLancamentos");
-      tbL.innerHTML = "";
-      if (!db.lancamentos.length) {
-        tbL.innerHTML = `<tr><td colspan="6" class="center">Nenhum lançamento registrado.</td></tr>`;
-      } else {
-        db.lancamentos.forEach(item => {
-          const rotuloCat = item.categoria === "hospital" ? "Hospital" : (item.categoria === "lanchonete" ? "Lanchonete" : "Avulsa");
-          tbL.innerHTML += `
-            <tr>
-              <td>${item.data}</td>
-              <td>${rotuloCat}</td>
-              <td>${item.destino}</td>
-              <td class="right">${Number(item.km || 0).toFixed(1)}</td>
-              <td class="right">${brl(item.valor)}</td>
-              <td class="center"><button class="btn danger" onclick="excluirLancamento(${item.id})">X</button></td>
-            </tr>
-          `;
-        });
-      }
-
-      const tbG = document.getElementById("tbodyGastos");
-      tbG.innerHTML = "";
-      if (!db.gastos.length) {
-        tbG.innerHTML = `<tr><td colspan="5" class="center">Nenhum gasto registrado.</td></tr>`;
-      } else {
-        db.gastos.forEach(g => {
-          tbG.innerHTML += `
-            <tr>
-              <td>${g.data}</td>
-              <td>${g.desc}</td>
-              <td class="right">${Number(g.km || 0).toFixed(1)}</td>
-              <td class="right">${brl(g.valor)}</td>
-              <td class="center"><button class="btn danger" onclick="excluirGasto(${g.id})">X</button></td>
-            </tr>
-          `;
-        });
-      }
-    }
-
-    /* DESTINOS */
-    function salvarDestino() {
+    function adicionarDestino() {
       const nome = document.getElementById("destNome").value.trim();
       const km = parseFloat(document.getElementById("destKm").value) || 0;
       const valor = parseFloat(document.getElementById("destValor").value) || 0;
       const cobranca = document.getElementById("destCobranca").value;
       if (!nome) return;
-
       const idx = db.destinos.findIndex(d => norm(d.nome) === norm(nome));
-      const obj = { nome, km, valor, cobranca };
-      if (idx >= 0) db.destinos[idx] = obj;
-      else db.destinos.push(obj);
-
-      salvarDB();
-      renderizarDestinos();
+      const item = { nome, km, valor, cobranca };
+      if (idx >= 0) db.destinos[idx] = item;
+      else db.destinos.push(item);
+      salvar(); renderTudo();
       document.getElementById("destNome").value = "";
       document.getElementById("destKm").value = "0";
       document.getElementById("destValor").value = "0";
     }
 
-    function removerDestino(idx) {
-      db.destinos.splice(idx, 1);
-      salvarDB();
-      renderizarDestinos();
+    function delDestino(i) {
+      db.destinos.splice(i, 1);
+      salvar(); renderTudo();
     }
 
-    function renderizarDestinos() {
-      const tb = document.getElementById("tbodyDestinos");
-      const dl = document.getElementById("listaDestinosSugeridos");
-      tb.innerHTML = "";
-      dl.innerHTML = "";
-      db.destinos.forEach((d, i) => {
-        tb.innerHTML += `
-          <tr>
-            <td>${d.nome}</td>
-            <td class="right">${d.km} km</td>
-            <td class="right">${brl(d.valor)}</td>
-            <td>${d.cobranca === "fixo_mensal" ? "Fixo Mensal" : "Avulso"}</td>
-            <td class="center"><button class="btn danger" onclick="removerDestino(${i})">Excluir</button></td>
-          </tr>
-        `;
-        const opt = document.createElement("option");
-        opt.value = d.nome;
-        dl.appendChild(opt);
-      });
-    }
-
-    /* CONFIGURAÇÕES & ALARMES DIA/NOITE */
-    function salvarConfigGeral() {
-      db.empresa.contratada = document.getElementById("cfgContratada").value.trim() || "Sharklog Entregas Expressas";
-      db.empresa.assinatura = document.getElementById("cfgAssinatura").value.trim() || "João Vitor Boa Ventura - Sharklog Entregas Expressas";
+    function salvarConfigs() {
+      db.empresa.contratada = document.getElementById("cfgContratada").value.trim() || padrao.empresa.contratada;
+      db.empresa.assinatura = document.getElementById("cfgAssinatura").value.trim() || padrao.empresa.assinatura;
       db.empresa.fixoBlumenau = parseFloat(document.getElementById("cfgFixoBlumenau").value) || 2000;
       db.empresa.custoKm = parseFloat(document.getElementById("cfgCustoKm").value) || 0;
-
       db.alarme.horaNoite = parseInt(document.getElementById("cfgHoraNoite").value, 10);
       if (isNaN(db.alarme.horaNoite)) db.alarme.horaNoite = 19;
-      db.alarme.modeloDia = document.getElementById("cfgAlarmeDia").value;
-      db.alarme.modeloNoite = document.getElementById("cfgAlarmeNoite").value;
-      db.alarme.duracaoSeg = Math.max(1, Math.min(20, parseInt(document.getElementById("cfgDuracaoAlarme").value, 10) || 4));
-
-      salvarDB();
-      document.getElementById("msgConfig").textContent = "Configurações e modelos de alarme salvos.";
+      db.alarme.dia = document.getElementById("cfgAlarmeDia").value;
+      db.alarme.noite = document.getElementById("cfgAlarmeNoite").value;
+      db.alarme.duracao = Math.max(1, Math.min(20, parseInt(document.getElementById("cfgDuracao").value, 10) || 4));
+      salvar();
+      document.getElementById("msgCfg").textContent = "Configurações salvas.";
     }
 
-    function dispararAlertaChamado() {
-      const hora = new Date().getHours();
-      const periodo = hora >= db.alarme.horaNoite || hora < 6 ? "noite" : "dia";
-      tocarAlarmeModelo(periodo);
+    function dispararAlertaAutomatico() {
+      const h = new Date().getHours();
+      tocarAlarme(h >= db.alarme.horaNoite || h < 6 ? "noite" : "dia");
     }
 
-    function tocarAlarmeModelo(periodo) {
-      const modelo = periodo === "noite" ? db.alarme.modeloNoite : db.alarme.modeloDia;
-      const duracao = db.alarme.duracaoSeg || 4;
+    function tocarAlarme(turno) {
+      const modelo = turno === "noite" ? db.alarme.noite : db.alarme.dia;
+      const seg = db.alarme.duracao || 4;
       try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (AudioCtx) {
-          const ctx = new AudioCtx();
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) {
+          const ctx = new Ctx();
           const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
+          const g = ctx.createGain();
           if (modelo === "suave") {
-            osc.type = "sine";
-            osc.frequency.value = periodo === "noite" ? 520 : 660;
-            gain.gain.value = 0.08;
+            osc.type = "sine"; osc.frequency.value = turno === "noite" ? 500 : 640; g.gain.value = 0.08;
           } else if (modelo === "urgente") {
-            osc.type = "sawtooth";
-            osc.frequency.value = periodo === "noite" ? 980 : 880;
-            gain.gain.value = 0.22;
+            osc.type = "sawtooth"; osc.frequency.value = turno === "noite" ? 990 : 880; g.gain.value = 0.22;
           } else {
-            osc.type = "triangle";
-            osc.frequency.value = 740;
-            gain.gain.value = 0.14;
+            osc.type = "triangle"; osc.frequency.value = 740; g.gain.value = 0.14;
           }
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start();
-          setTimeout(() => {
-            osc.stop();
-            ctx.close();
-          }, duracao * 1000);
+          osc.connect(g); g.connect(ctx.destination); osc.start();
+          setTimeout(() => { osc.stop(); ctx.close(); }, seg * 1000);
         }
       } catch (_) {}
       if (navigator.vibrate) {
-        navigator.vibrate(periodo === "noite" ? [400, 150, 400, 150, 600] : [250, 150, 250]);
+        navigator.vibrate(turno === "noite" ? [450, 150, 450, 150, 650] : [250, 150, 250]);
       }
-      document.getElementById("msgRapido").textContent = `Alarme ${periodo.toUpperCase()} (${modelo}) disparado por ${duracao}s.`;
+      document.getElementById("msgAcao").textContent = `Alarme ${turno.toUpperCase()} (${modelo}) tocando por ${seg}s.`;
     }
 
-    async function ativarNotificacaoPersistente(ativo) {
-      db.notificacaoPersistente = ativo;
-      salvarDB();
-      atualizarBadgeNotif();
+    function configurarNotifBarra(ativar) {
+      db.barraAtiva = ativar;
+      salvar();
+      aplicarEstadoBarra();
       try {
-        const cap = window.Capacitor;
-        if (cap && cap.Plugins && cap.Plugins.LocalNotifications && ativo) {
-          await cap.Plugins.LocalNotifications.schedule({
-            notifications: [{
-              id: 1001,
-              title: "Sharklog Entregas Expressas",
-              body: "Toque para abrir lançamentos rápidos: Hospital, Avulsa ou Lanchonete.",
-              ongoing: true,
-              autoCancel: false
-            }]
-          });
+        if (window.SharklogNative && typeof window.SharklogNative.setPersistentNotification === "function") {
+          window.SharklogNative.setPersistentNotification(
+            ativar,
+            "Sharklog Entregas Expressas",
+            "Toque nas ações: +Hospital, +Avulsa ou +Lanchonete"
+          );
         }
       } catch (_) {}
-      document.getElementById("msgNotif").textContent = ativo
-        ? "Notificação persistente ativada."
-        : "Notificação persistente desativada.";
+      document.getElementById("msgBarra").textContent = ativar
+        ? "Notificação persistente enviada para a barra do Android."
+        : "Notificação persistente removida da barra do Android.";
     }
 
-    function atualizarBadgeNotif() {
-      const b = document.getElementById("badgeNotif");
-      const bar = document.getElementById("persistentBar");
-      if (db.notificacaoPersistente) {
-        b.textContent = "Notificação Ativa";
-        b.classList.remove("off");
-        bar.style.display = "flex";
+    function aplicarEstadoBarra() {
+      const pill = document.getElementById("notifStatusPill");
+      if (db.barraAtiva) {
+        pill.textContent = "Barra Ativa";
+        pill.classList.remove("off");
       } else {
-        b.textContent = "Notificação Pausada";
-        b.classList.add("off");
-        bar.style.display = "none";
+        pill.textContent = "Barra Pausada";
+        pill.classList.add("off");
       }
     }
 
     /* CALCULADORA */
-    let calcExpr = "0";
-    function calcAtualizarVisor() {
-      document.getElementById("calcVisor").value = calcExpr;
-    }
-    function calcInserir(v) {
-      if (calcExpr === "0" && v !== ".") calcExpr = v;
-      else calcExpr += v;
-      calcAtualizarVisor();
-    }
-    function calcLimpar() {
-      calcExpr = "0";
-      document.getElementById("msgCalc").textContent = "";
-      calcAtualizarVisor();
-    }
-    function calcApagar() {
-      calcExpr = calcExpr.length > 1 ? calcExpr.slice(0, -1) : "0";
-      calcAtualizarVisor();
-    }
-    function calcPorcento() {
-      const n = parseFloat(calcExpr);
-      if (!isNaN(n)) {
-        calcExpr = String(n / 100);
-        calcAtualizarVisor();
-      }
-    }
-    function calcIgual() {
+    let expr = "0";
+    function cShow() { document.getElementById("calcTela").value = expr; }
+    function cAdd(v) { expr = expr === "0" && v !== "." ? v : expr + v; cShow(); }
+    function cLimpar() { expr = "0"; document.getElementById("msgCalc").textContent = ""; cShow(); }
+    function cBack() { expr = expr.length > 1 ? expr.slice(0, -1) : "0"; cShow(); }
+    function cPct() { const n = parseFloat(expr); if (!isNaN(n)) { expr = String(n / 100); cShow(); } }
+    function cCalc() {
       try {
-        const safe = calcExpr.replace(/[^0-9+\-*/.()]/g, "");
-        const res = Function(`"use strict"; return (${safe})`)();
-        if (typeof res === "number" && isFinite(res)) {
-          calcExpr = String(Number(res.toFixed(4)));
-          calcAtualizarVisor();
-        }
-      } catch (_) {
-        document.getElementById("msgCalc").textContent = "Expressão inválida.";
-      }
+        const clean = expr.replace(/[^0-9+\-*/.()]/g, "");
+        const r = Function(`"use strict"; return (${clean})`)();
+        if (typeof r === "number" && isFinite(r)) { expr = String(Number(r.toFixed(4))); cShow(); }
+      } catch (_) { document.getElementById("msgCalc").textContent = "Conta inválida."; }
     }
-    function calcCustoPorKm() {
-      const km = parseFloat(calcExpr) || 0;
-      const custo = km * (Number(db.empresa.custoKm) || 0);
-      document.getElementById("msgCalc").textContent = `${km} km × ${brl(db.empresa.custoKm)}/km = ${brl(custo)}`;
+    function cSimularKm() {
+      const km = parseFloat(expr) || 0;
+      document.getElementById("msgCalc").textContent = `${km} km × ${moeda(db.empresa.custoKm)}/km = ${moeda(km * db.empresa.custoKm)}`;
     }
 
-    /* RELATÓRIOS & EXPORTAÇÃO .XLSX */
-    function obterCicloDatas() {
-      const mesFech = parseInt(document.getElementById("repMesCiclo").value, 10) || 12;
-      const anoFech = parseInt(document.getElementById("repAnoCiclo").value, 10) || 2026;
-      const mesAnt = mesFech === 1 ? 12 : mesFech - 1;
-      const anoAnt = mesFech === 1 ? anoFech - 1 : anoFech;
+    /* RELATÓRIOS & DOWNLOAD .XLSX */
+    function intervaloCiclo() {
+      const mFech = parseInt(document.getElementById("relMes").value, 10) || 12;
+      const aFech = parseInt(document.getElementById("relAno").value, 10) || 2026;
+      const mAnt = mFech === 1 ? 12 : mFech - 1;
+      const aAnt = mFech === 1 ? aFech - 1 : aFech;
       return {
-        inicio: new Date(anoAnt, mesAnt - 1, 13, 0, 0, 0),
-        fim: new Date(anoFech, mesFech - 1, 12, 23, 59, 59)
+        inicio: new Date(aAnt, mAnt - 1, 13, 0, 0, 0),
+        fim: new Date(aFech, mFech - 1, 12, 23, 59, 59)
       };
     }
 
-    function calcularDadosCompletos() {
-      const { inicio, fim } = obterCicloDatas();
-      const lancCiclo = db.lancamentos.filter(l => {
-        const d = parseDataBR(l.data);
-        return d && d >= inicio && d <= fim;
-      });
-      const gastosCiclo = db.gastos.filter(g => {
-        const d = parseDataBR(g.data);
-        return d && d >= inicio && d <= fim;
-      });
+    function consolidar() {
+      const { inicio, fim } = intervaloCiclo();
+      const movs = db.movimentos.filter(m => { const d = parseData(m.data); return d && d >= inicio && d <= fim; });
+      const gastos = db.gastosMoto.filter(g => { const d = parseData(g.data); return d && d >= inicio && d <= fim; });
 
-      const corridasHospital = lancCiclo
-        .filter(l => l.categoria === "hospital")
-        .sort((a, b) => parseDataBR(a.data) - parseDataBR(b.data));
+      const hospLista = movs.filter(m => m.origem === "hospital").sort((a, b) => parseData(a.data) - parseData(b.data));
+      const destMap = new Map();
+      db.destinos.forEach(d => destMap.set(norm(d.nome), d));
 
-      const mapaDest = new Map();
-      db.destinos.forEach(d => mapaDest.set(norm(d.nome), d));
-      const resumoHospMap = new Map();
-
-      corridasHospital.forEach(c => {
+      const resHospMap = new Map();
+      hospLista.forEach(c => {
         const n = norm(c.destino);
-        const cfg = mapaDest.get(n);
+        const cfg = destMap.get(n);
         const ehFixo = (cfg && cfg.cobranca === "fixo_mensal") || n.includes("blumenau");
-        const chave = ehFixo ? "blumenau_fixo" : n;
+        const chave = ehFixo ? "fixo_blumenau" : n;
         const rotulo = ehFixo ? `${c.destino} (Fixo)` : c.destino;
-
-        if (!resumoHospMap.has(chave)) {
-          resumoHospMap.set(chave, {
+        if (!resHospMap.has(chave)) {
+          resHospMap.set(chave, {
             destino: rotulo,
-            quantidade: 0,
+            qtd: 0,
             valor: ehFixo ? (cfg && cfg.valor > 0 ? cfg.valor : db.empresa.fixoBlumenau) : 0,
             ehFixo
           });
         }
-        const item = resumoHospMap.get(chave);
-        item.quantidade += 1;
+        const row = resHospMap.get(chave);
+        row.qtd += 1;
         if (!ehFixo) {
-          item.valor += Number(c.valor) > 0 ? Number(c.valor) : (cfg ? Number(cfg.valor) : 0);
+          row.valor += Number(c.valor) > 0 ? Number(c.valor) : (cfg ? Number(cfg.valor) : 0);
         }
       });
 
-      const resumoHospital = Array.from(resumoHospMap.values());
-      const totalQtdHospital = resumoHospital.reduce((s, x) => s + x.quantidade, 0);
-      const totalValorHospital = resumoHospital.reduce((s, x) => s + x.valor, 0);
+      const resumoHospital = Array.from(resHospMap.values());
+      const qtdHospital = resumoHospital.reduce((s, r) => s + r.qtd, 0);
+      const valHospital = resumoHospital.reduce((s, r) => s + r.valor, 0);
 
-      // Totais gerais (Hospital + Avulsa + Lanchonete + Gastos)
-      const kmLancamentos = lancCiclo.reduce((s, l) => s + (Number(l.km) || 0), 0);
-      const kmGastos = gastosCiclo.reduce((s, g) => s + (Number(g.km) || 0), 0);
-      const totalKm = kmLancamentos + kmGastos;
+      const kmMovs = movs.reduce((s, m) => s + (Number(m.km) || 0), 0);
+      const kmGastos = gastos.reduce((s, g) => s + (Number(g.km) || 0), 0);
+      const kmTotal = kmMovs + kmGastos;
 
-      const receitaAvulsaELanchonete = lancCiclo
-        .filter(l => l.categoria !== "hospital")
-        .reduce((s, l) => s + (Number(l.valor) || 0), 0);
-
-      const lucroBruto = totalValorHospital + receitaAvulsaELanchonete;
-      const totalGastosDiretos = gastosCiclo.reduce((s, g) => s + (Number(g.valor) || 0), 0);
-      const custoOperacionalKm = totalKm * (Number(db.empresa.custoKm) || 0);
-      const custoTotalMensal = totalGastosDiretos + custoOperacionalKm;
-      const lucroLiquido = lucroBruto - custoTotalMensal;
+      const receitaOutros = movs.filter(m => m.origem !== "hospital").reduce((s, m) => s + (Number(m.valor) || 0), 0);
+      const lucroBruto = valHospital + receitaOutros;
+      const gastosDiretos = gastos.reduce((s, g) => s + (Number(g.valor) || 0), 0);
+      const custoKm = kmTotal * (Number(db.empresa.custoKm) || 0);
+      const custoTotal = gastosDiretos + custoKm;
+      const lucroLiquido = lucroBruto - custoTotal;
 
       return {
-        inicio,
-        fim,
         contratada: db.empresa.contratada,
-        contratante: document.getElementById("repContratante").value.trim() || "REDEH Cristã",
-        periodo: document.getElementById("repPeriodoTexto").value.trim() || "Novembro/2026",
+        contratante: document.getElementById("relContratante").value.trim() || "REDEH Cristã",
+        periodo: document.getElementById("relPeriodo").value.trim() || "Novembro/2026",
         assinatura: db.empresa.assinatura,
-        lancCiclo,
-        gastosCiclo,
-        corridasHospital,
-        resumoHospital,
-        totalQtdHospital,
-        totalValorHospital,
-        totalKm,
-        totalGastosDiretos,
-        custoOperacionalKm,
-        custoTotalMensal,
-        lucroBruto,
-        lucroLiquido
+        movs, gastos, hospLista, resumoHospital, qtdHospital, valHospital,
+        kmTotal, gastosDiretos, custoKm, custoTotal, lucroBruto, lucroLiquido
       };
     }
 
-    function renderizarPreviewRelatorio() {
-      const d = calcularDadosCompletos();
-      document.getElementById("kpiResumo").innerHTML = `
-        <div class="kpi"><span>KM Total</span><strong>${d.totalKm.toFixed(1)} km</strong></div>
-        <div class="kpi"><span>Gastos / Custos</span><strong>${brl(d.custoTotalMensal)}</strong></div>
-        <div class="kpi"><span>Lucro Bruto</span><strong>${brl(d.lucroBruto)}</strong></div>
-        <div class="kpi"><span>Lucro Líquido</span><strong>${brl(d.lucroLiquido)}</strong></div>
+    function atualizarRelatorioTela() {
+      const c = consolidar();
+      document.getElementById("kpisFinanceiros").innerHTML = `
+        <div class="kpi"><small>KM Total</small><strong>${c.kmTotal.toFixed(1)} km</strong></div>
+        <div class="kpi"><small>Gastos / Custos</small><strong>${moeda(c.custoTotal)}</strong></div>
+        <div class="kpi"><small>Lucro Bruto</small><strong>${moeda(c.lucroBruto)}</strong></div>
+        <div class="kpi"><small>Lucro Líquido</small><strong>${moeda(c.lucroLiquido)}</strong></div>
       `;
 
-      const detRows = d.corridasHospital.length
-        ? d.corridasHospital.map(c => `<tr><td class="center">${formatDataCurta(c.data)}</td><td class="center">${c.hora || ""}</td><td>${c.destino}</td></tr>`).join("")
+      const det = c.hospLista.length
+        ? c.hospLista.map(h => `<tr><td class="center">${dataCurta(h.data)}</td><td class="center">${h.hora || ""}</td><td>${h.destino}</td></tr>`).join("")
         : `<tr><td colspan="3" class="center">Sem corridas do hospital no ciclo.</td></tr>`;
 
-      const resRows = d.resumoHospital.length
-        ? d.resumoHospital.map(r => `<tr><td>${r.destino}</td><td class="center">${r.quantidade}</td><td class="right">${brl(r.valor)}</td></tr>`).join("")
-        : `<tr><td colspan="3" class="center">Sem valores no ciclo.</td></tr>`;
+      const res = c.resumoHospital.length
+        ? c.resumoHospital.map(r => `<tr><td>${r.destino}</td><td class="center">${r.qtd}</td><td class="right">${moeda(r.valor)}</td></tr>`).join("")
+        : `<tr><td colspan="3" class="center">Sem itens no resumo.</td></tr>`;
 
-      const box = document.getElementById("previewRelatorio");
+      const box = document.getElementById("previewHospital");
       box.innerHTML = `
         <h3 style="text-align:center;">Relatório Mensal Coletas e Entregas</h3>
-        <p><strong>Contratada:</strong> ${d.contratada}<br/>
-        <strong>Contratante:</strong> ${d.contratante}<br/>
-        <strong>Período:</strong> ${d.periodo}</p>
+        <p><strong>Contratada:</strong> ${c.contratada}<br/>
+        <strong>Contratante:</strong> ${c.contratante}<br/>
+        <strong>Período:</strong> ${c.periodo}</p>
         <h4>Detalhamento das Corridas</h4>
-        <table>
-          <thead><tr><th class="center">Data</th><th class="center">Hora</th><th>Destino</th></tr></thead>
-          <tbody>${detRows}</tbody>
-        </table>
+        <table><thead><tr><th class="center">Data</th><th class="center">Hora</th><th>Destino</th></tr></thead><tbody>${det}</tbody></table>
         <h4>Resumo Financeiro</h4>
         <table>
           <thead><tr><th>Destino</th><th class="center">Quantidade</th><th class="right">Valor</th></tr></thead>
           <tbody>
-            ${resRows}
-            <tr>
-              <td><strong>Total</strong></td>
-              <td class="center"><strong>${d.totalQtdHospital}</strong></td>
-              <td class="right"><strong>${brl(d.totalValorHospital)}</strong></td>
-            </tr>
+            ${res}
+            <tr><td><strong>Total</strong></td><td class="center"><strong>${c.qtdHospital}</strong></td><td class="right"><strong>${moeda(c.valHospital)}</strong></td></tr>
           </tbody>
         </table>
-        <p style="margin-top:12px;"><strong>${d.assinatura}</strong></p>
+        <p style="margin-top:12px;"><strong>${c.assinatura}</strong></p>
       `;
       box.style.display = "block";
     }
 
-    async function salvarWorkbookXLSX(wb, nomeArquivo) {
-      if (typeof XLSX !== "undefined") {
-        try {
-          const cap = window.Capacitor;
-          if (cap && cap.Plugins && cap.Plugins.Filesystem) {
-            const b64 = XLSX.write(wb, { bookType: "xlsx", type: "base64" });
-            const saved = await cap.Plugins.Filesystem.writeFile({
-              path: nomeArquivo,
-              data: b64,
-              directory: "DOCUMENTS"
-            });
-            if (cap.Plugins.Share && saved && saved.uri) {
-              await cap.Plugins.Share.share({ title: nomeArquivo, url: saved.uri });
-            }
-            document.getElementById("msgRelatorio").textContent = `${nomeArquivo} salvo em Documentos.`;
-            return;
-          }
-          XLSX.writeFile(wb, nomeArquivo);
-          document.getElementById("msgRelatorio").textContent = `${nomeArquivo} gerado com sucesso.`;
-          return;
-        } catch (_) {}
-      }
-      document.getElementById("msgRelatorio").textContent = "Biblioteca XLSX indisponível offline; conecte ou verifique o arquivo.";
-    }
-
-    function gerarXLSXHospital() {
+    async function dispararDownloadXLSX(wb, nomeArquivo) {
       if (typeof XLSX === "undefined") {
-        document.getElementById("msgRelatorio").textContent = "Carregando biblioteca XLSX...";
+        document.getElementById("msgRel").textContent = "Aguarde carregar a biblioteca XLSX ou verifique a conexão.";
         return;
       }
-      const d = calcularDadosCompletos();
+      try {
+        const b64 = XLSX.write(wb, { bookType: "xlsx", type: "base64" });
+        const cap = window.Capacitor;
+        if (cap && cap.Plugins && cap.Plugins.Filesystem) {
+          const saved = await cap.Plugins.Filesystem.writeFile({
+            path: nomeArquivo,
+            data: b64,
+            directory: "DOCUMENTS"
+          });
+          if (cap.Plugins.Share && saved && saved.uri) {
+            await cap.Plugins.Share.share({ title: nomeArquivo, url: saved.uri });
+          }
+          document.getElementById("msgRel").textContent = `Arquivo ${nomeArquivo} salvo em Documentos e compartilhado.`;
+          return;
+        }
+
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const blob = new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = nomeArquivo;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        document.getElementById("msgRel").textContent = `Download iniciado: ${nomeArquivo}`;
+      } catch (err) {
+        document.getElementById("msgRel").textContent = "Falha ao salvar .xlsx: " + (err && err.message ? err.message : "erro");
+      }
+    }
+
+    function baixarRelatorioHospitalXLSX() {
+      atualizarRelatorioTela();
+      const c = consolidar();
       const rows = [
         ["Relatório Mensal Coletas e Entregas", "", ""],
-        ["Contratada:", d.contratada, ""],
-        ["Contratante:", d.contratante, ""],
-        ["Período:", d.periodo, ""],
+        ["Contratada:", c.contratada, ""],
+        ["Contratante:", c.contratante, ""],
+        ["Período:", c.periodo, ""],
         ["", "", ""],
         ["Detalhamento das Corridas", "", ""],
         ["Data", "Hora", "Destino"]
       ];
-
-      d.corridasHospital.forEach(c => {
-        rows.push([formatDataCurta(c.data), c.hora || "", c.destino]);
-      });
-
+      c.hospLista.forEach(h => rows.push([dataCurta(h.data), h.hora || "", h.destino]));
       rows.push(["", "", ""]);
       rows.push(["Resumo Financeiro", "", ""]);
       rows.push(["Destino", "Quantidade", "Valor"]);
-
-      d.resumoHospital.forEach(r => {
-        rows.push([r.destino, r.quantidade, Number(r.valor || 0)]);
-      });
-
-      rows.push(["Total", d.totalQtdHospital, Number(d.totalValorHospital || 0)]);
+      c.resumoHospital.forEach(r => rows.push([r.destino, r.qtd, Number(r.valor || 0)]));
+      rows.push(["Total", c.qtdHospital, Number(c.valHospital || 0)]);
       rows.push(["", "", ""]);
-      rows.push([d.assinatura, "", ""]);
+      rows.push([c.assinatura, "", ""]);
 
       const ws = XLSX.utils.aoa_to_sheet(rows);
-      ws["!cols"] = [{ wch: 28 }, { wch: 16 }, { wch: 22 }];
+      ws["!cols"] = [{ wch: 28 }, { wch: 16 }, { wch: 20 }];
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Relatório Hospital");
-      const nome = `Relatorio_Hospital_${d.periodo.replace(/[^a-zA-Z0-9_-]/g, "_")}.xlsx`;
-      salvarWorkbookXLSX(wb, nome);
+      const nome = `Relatorio_Hospital_${c.periodo.replace(/[^a-zA-Z0-9_-]/g, "_")}.xlsx`;
+      dispararDownloadXLSX(wb, nome);
     }
 
-    function gerarXLSXGeral() {
-      if (typeof XLSX === "undefined") {
-        document.getElementById("msgRelatorio").textContent = "Carregando biblioteca XLSX...";
-        return;
-      }
-      const d = calcularDadosCompletos();
+    function baixarRelatorioGeralXLSX() {
+      atualizarRelatorioTela();
+      const c = consolidar();
       const rows = [
         ["Relatório Geral Mensal - KMs, Custos e Lucro", "", "", "", ""],
-        ["Contratada:", d.contratada, "", "Período:", d.periodo],
+        ["Contratada:", c.contratada, "", "Período:", c.periodo],
         ["", "", "", "", ""],
-        ["Indicador Mensal", "Valor / Quantidade", "", "", ""],
-        ["KM Total Rodado", Number(d.totalKm.toFixed(1)), "km", "", ""],
-        ["Gastos / Despesas Diretas", Number(d.totalGastosDiretos.toFixed(2)), "R$", "", ""],
-        ["Custo Operacional por KM", Number(d.custoOperacionalKm.toFixed(2)), "R$", "", ""],
-        ["Custo Total Mensal", Number(d.custoTotalMensal.toFixed(2)), "R$", "", ""],
-        ["Lucro Bruto (Receita Total)", Number(d.lucroBruto.toFixed(2)), "R$", "", ""],
-        ["Lucro Líquido", Number(d.lucroLiquido.toFixed(2)), "R$", "", ""],
+        ["Resumo Geral", "Valor", "Unidade", "", ""],
+        ["KM Total Rodado", Number(c.kmTotal.toFixed(1)), "km", "", ""],
+        ["Gastos com Moto / Diretos", Number(c.gastosDiretos.toFixed(2)), "R$", "", ""],
+        ["Custo por KM", Number(c.custoKm.toFixed(2)), "R$", "", ""],
+        ["Custo Total Mensal", Number(c.custoTotal.toFixed(2)), "R$", "", ""],
+        ["Lucro Bruto", Number(c.lucroBruto.toFixed(2)), "R$", "", ""],
+        ["Lucro Líquido", Number(c.lucroLiquido.toFixed(2)), "R$", "", ""],
         ["", "", "", "", ""],
-        ["Detalhamento de Corridas e Noites", "Data", "Categoria", "KM", "Valor (R$)"]
+        ["Corridas e Lanchonete", "Data", "Tipo", "KM", "Valor (R$)"]
       ];
-
-      d.lancCiclo.forEach(l => {
-        rows.push([l.destino, l.data, l.categoria, Number(l.km || 0), Number(l.valor || 0)]);
-      });
-
+      c.movs.forEach(m => rows.push([m.destino, m.data, m.origem, Number(m.km || 0), Number(m.valor || 0)]));
       rows.push(["", "", "", "", ""]);
-      rows.push(["Detalhamento de Gastos", "Data", "Descrição", "KM", "Valor (R$)"]);
-      d.gastosCiclo.forEach(g => {
-        rows.push([g.desc, g.data, "Gasto", Number(g.km || 0), Number(g.valor || 0)]);
-      });
+      rows.push(["Gastos com Moto / Despesas", "Data", "Tipo", "KM", "Valor (R$)"]);
+      c.gastos.forEach(g => rows.push([g.desc, g.data, g.tipo, Number(g.km || 0), Number(g.valor || 0)]));
 
       const ws = XLSX.utils.aoa_to_sheet(rows);
-      ws["!cols"] = [{ wch: 30 }, { wch: 16 }, { wch: 16 }, { wch: 12 }, { wch: 16 }];
+      ws["!cols"] = [{ wch: 30 }, { wch: 16 }, { wch: 18 }, { wch: 12 }, { wch: 16 }];
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Relatório Geral");
-      const nome = `Relatorio_Geral_${d.periodo.replace(/[^a-zA-Z0-9_-]/g, "_")}.xlsx`;
-      salvarWorkbookXLSX(wb, nome);
+      const nome = `Relatorio_Geral_${c.periodo.replace(/[^a-zA-Z0-9_-]/g, "_")}.xlsx`;
+      dispararDownloadXLSX(wb, nome);
     }
 
-    function verificarHashAcao() {
-      const h = window.location.hash.replace("#", "").toLowerCase();
-      if (h === "hospital") abrirModal("modal-hospital");
-      else if (h === "avulsa") abrirModal("modal-avulsa");
-      else if (h === "lanchonete") abrirModal("modal-lanchonete");
+    function renderTudo() {
+      const dl = document.getElementById("dlDestinos");
+      const tbD = document.getElementById("listaDestinos");
+      dl.innerHTML = ""; tbD.innerHTML = "";
+      db.destinos.forEach((d, i) => {
+        const opt = document.createElement("option"); opt.value = d.nome; dl.appendChild(opt);
+        tbD.innerHTML += `<tr><td>${d.nome}</td><td class="right">${d.km} km</td><td class="right">${moeda(d.valor)}</td><td>${d.cobranca === "fixo_mensal" ? "Fixo Mensal" : "Avulso"}</td><td class="center"><button class="btn del" onclick="delDestino(${i})">X</button></td></tr>`;
+      });
+
+      const tbG = document.getElementById("listaGastosMoto");
+      tbG.innerHTML = db.gastosMoto.length
+        ? db.gastosMoto.map(g => `<tr><td>${g.data}</td><td>${g.tipo}</td><td>${g.desc}</td><td class="right">${Number(g.km || 0).toFixed(1)}</td><td class="right">${moeda(g.valor)}</td><td class="center"><button class="btn del" onclick="delGastoMoto(${g.id})">X</button></td></tr>`).join("")
+        : `<tr><td colspan="6" class="center">Nenhum gasto da moto registrado.</td></tr>`;
+
+      const tbM = document.getElementById("listaMovimentos");
+      tbM.innerHTML = db.movimentos.length
+        ? db.movimentos.map(m => `<tr><td>${m.data}</td><td>${m.hora || ""}</td><td>${m.origem}</td><td>${m.destino}</td><td class="right">${Number(m.km || 0).toFixed(1)}</td><td class="right">${moeda(m.valor)}</td><td class="center"><button class="btn del" onclick="delMovimento(${m.id})">X</button></td></tr>`).join("")
+        : `<tr><td colspan="7" class="center">Nenhuma corrida ou noite registrada.</td></tr>`;
+
+      atualizarRelatorioTela();
     }
 
-    window.addEventListener("hashchange", verificarHashAcao);
     window.addEventListener("sharklog-quick-action", e => {
-      const acao = String(e.detail || "").toLowerCase();
-      if (acao === "hospital") abrirModal("modal-hospital");
-      else if (acao === "avulsa") abrirModal("modal-avulsa");
-      else if (acao === "lanchonete") abrirModal("modal-lanchonete");
+      if (e && e.detail) abrirModalAcao(String(e.detail).toLowerCase());
     });
 
     function init() {
@@ -1308,16 +1029,19 @@
       document.getElementById("cfgFixoBlumenau").value = db.empresa.fixoBlumenau;
       document.getElementById("cfgCustoKm").value = db.empresa.custoKm;
       document.getElementById("cfgHoraNoite").value = db.alarme.horaNoite;
-      document.getElementById("cfgAlarmeDia").value = db.alarme.modeloDia;
-      document.getElementById("cfgAlarmeNoite").value = db.alarme.modeloNoite;
-      document.getElementById("cfgDuracaoAlarme").value = db.alarme.duracaoSeg;
-      document.getElementById("gastoData").value = hojeBR();
-
-      atualizarBadgeNotif();
-      renderizarDestinos();
-      renderizarTabelas();
-      renderizarPreviewRelatorio();
-      verificarHashAcao();
+      document.getElementById("cfgAlarmeDia").value = db.alarme.dia;
+      document.getElementById("cfgAlarmeNoite").value = db.alarme.noite;
+      document.getElementById("cfgDuracao").value = db.alarme.duracao;
+      document.getElementById("motoData").value = hoje();
+      aplicarEstadoBarra();
+      renderTudo();
+      if (db.barraAtiva) {
+        try {
+          if (window.SharklogNative && typeof window.SharklogNative.setPersistentNotification === "function") {
+            window.SharklogNative.setPersistentNotification(true, "Sharklog Entregas Expressas", "Toque nas ações: +Hospital, +Avulsa ou +Lanchonete");
+          }
+        } catch (_) {}
+      }
     }
 
     init();
