@@ -42,7 +42,7 @@ jobs:
       - name: Instalar dependências do Capacitor
         run: npm install
 
-      - name: Preparar plataforma Android, ícone e alerta WhatsApp
+      - name: Preparar plataforma Android, ícone e serviços nativos
         run: |
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           if [ ! -d "android" ]; then
@@ -83,8 +83,8 @@ jobs:
           node -e '
             const fs = require("fs");
             const path = require("path");
-            const javaFile = path.join(process.argv[1], "SharklogNotifListener.java");
-            const code = [
+
+            const notifListenerCode = [
               "package com.sharklog.entregas;",
               "",
               "import android.app.Notification;",
@@ -122,7 +122,124 @@ jobs:
               "}",
               ""
             ].join("\n");
-            fs.writeFileSync(javaFile, code, "utf8");
+            fs.writeFileSync(path.join(process.argv[1], "SharklogNotifListener.java"), notifListenerCode, "utf8");
+
+            const actionReceiverCode = [
+              "package com.sharklog.entregas;",
+              "",
+              "import android.content.BroadcastReceiver;",
+              "import android.content.Context;",
+              "import android.content.Intent;",
+              "",
+              "public class SharklogActionReceiver extends BroadcastReceiver {",
+              "    @Override",
+              "    public void onReceive(Context context, Intent intent) {",
+              "        String action = intent.getStringExtra(\"sharklog_action\");",
+              "        Intent openApp = new Intent(context, MainActivity.class);",
+              "        openApp.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);",
+              "        if (action != null) {",
+              "            openApp.putExtra(\"sharklog_action\", action);",
+              "        }",
+              "        context.startActivity(openApp);",
+              "    }",
+              "}",
+              ""
+            ].join("\n");
+            fs.writeFileSync(path.join(process.argv[1], "SharklogActionReceiver.java"), actionReceiverCode, "utf8");
+          ' "$JAVA_DIR"
+
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const mainActPath = path.join(process.argv[1], "MainActivity.java");
+            if (fs.existsSync(mainActPath)) {
+              let javaSrc = fs.readFileSync(mainActPath, "utf8");
+              if (!javaSrc.includes("SharklogPersistentHelper")) {
+                const helperMethods = [
+                  "  @android.webkit.JavascriptInterface",
+                  "  public void setPersistentNotification(boolean active, String title, String body) {",
+                  "    try {",
+                  "      android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(android.content.Context.NOTIFICATION_SERVICE);",
+                  "      String channelId = \"sharklog_persistent_channel\";",
+                  "      if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {",
+                  "        android.app.NotificationChannel ch = new android.app.NotificationChannel(channelId, \"Sharklog Barra Persistente\", android.app.NotificationManager.IMPORTANCE_LOW);",
+                  "        ch.setDescription(\"Atalhos rapidos de lancamento na barra de notificacoes\");",
+                  "        if (nm != null) nm.createNotificationChannel(ch);",
+                  "      }",
+                  "      if (!active) {",
+                  "        if (nm != null) nm.cancel(7701);",
+                  "        return;",
+                  "      }",
+                  "      int flags = android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE;",
+                  "      android.content.Intent baseIntent = new android.content.Intent(this, MainActivity.class);",
+                  "      baseIntent.addFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP | android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP);",
+                  "      android.app.PendingIntent contentPi = android.app.PendingIntent.getActivity(this, 700, baseIntent, flags);",
+                  "      android.content.Intent iHosp = new android.content.Intent(this, MainActivity.class);",
+                  "      iHosp.setAction(\"SHARKLOG_HOSPITAL_\" + System.currentTimeMillis());",
+                  "      iHosp.putExtra(\"sharklog_action\", \"hospital\");",
+                  "      iHosp.addFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP | android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP);",
+                  "      android.app.PendingIntent piHosp = android.app.PendingIntent.getActivity(this, 701, iHosp, flags);",
+                  "      android.content.Intent iAvul = new android.content.Intent(this, MainActivity.class);",
+                  "      iAvul.setAction(\"SHARKLOG_AVULSA_\" + System.currentTimeMillis());",
+                  "      iAvul.putExtra(\"sharklog_action\", \"avulsa\");",
+                  "      iAvul.addFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP | android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP);",
+                  "      android.app.PendingIntent piAvul = android.app.PendingIntent.getActivity(this, 702, iAvul, flags);",
+                  "      android.content.Intent iLanc = new android.content.Intent(this, MainActivity.class);",
+                  "      iLanc.setAction(\"SHARKLOG_LANCHONETE_\" + System.currentTimeMillis());",
+                  "      iLanc.putExtra(\"sharklog_action\", \"lanchonete\");",
+                  "      iLanc.addFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP | android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP);",
+                  "      android.app.PendingIntent piLanc = android.app.PendingIntent.getActivity(this, 703, iLanc, flags);",
+                  "      androidx.core.app.NotificationCompat.Builder builder = new androidx.core.app.NotificationCompat.Builder(this, channelId)",
+                  "        .setSmallIcon(android.R.drawable.ic_dialog_info)",
+                  "        .setContentTitle(title != null ? title : \"Sharklog Entregas Expressas\")",
+                  "        .setContentText(body != null ? body : \"Toque para registrar: Hospital, Avulsa ou Lanchonete\")",
+                  "        .setOngoing(true)",
+                  "        .setAutoCancel(false)",
+                  "        .setContentIntent(contentPi)",
+                  "        .addAction(0, \"+Hospital\", piHosp)",
+                  "        .addAction(0, \"+Avulsa\", piAvul)",
+                  "        .addAction(0, \"+Lanchonete\", piLanc);",
+                  "      if (nm != null) nm.notify(7701, builder.build());",
+                  "    } catch (Exception ignored) {}",
+                  "  }",
+                  "  private void dispatchSharklogIntent(android.content.Intent intent) {",
+                  "    if (intent == null) return;",
+                  "    final String act = intent.getStringExtra(\"sharklog_action\");",
+                  "    if (act != null && !act.isEmpty() && getBridge() != null && getBridge().getWebView() != null) {",
+                  "      getBridge().getWebView().post(() -> getBridge().getWebView().evaluateJavascript(\"window.dispatchEvent(new CustomEvent(\x27sharklog-quick-action\x27, { detail: \x27\" + act + \"\x27 }));\", null));",
+                  "    }",
+                  "  }",
+                  "  @Override",
+                  "  public void onCreate(android.os.Bundle savedInstanceState) {",
+                  "    super.onCreate(savedInstanceState);",
+                  "    if (getBridge() != null && getBridge().getWebView() != null) {",
+                  "      getBridge().getWebView().addJavascriptInterface(this, \"SharklogNative\");",
+                  "    }",
+                  "    dispatchSharklogIntent(getIntent());",
+                  "  }",
+                  "  @Override",
+                  "  public void onResume() {",
+                  "    super.onResume();",
+                  "    if (getBridge() != null && getBridge().getWebView() != null) {",
+                  "      getBridge().getWebView().addJavascriptInterface(this, \"SharklogNative\");",
+                  "    }",
+                  "    dispatchSharklogIntent(getIntent());",
+                  "  }",
+                  "  @Override",
+                  "  public void onNewIntent(android.content.Intent intent) {",
+                  "    super.onNewIntent(intent);",
+                  "    setIntent(intent);",
+                  "    dispatchSharklogIntent(intent);",
+                  "  }",
+                  "  // SharklogPersistentHelper"
+                ].join("\n");
+                const lastBrace = javaSrc.lastIndexOf("}");
+                if (lastBrace !== -1) {
+                  javaSrc = javaSrc.slice(0, lastBrace) + "\n" + helperMethods + "\n}\n";
+                  fs.writeFileSync(mainActPath, javaSrc, "utf8");
+                }
+              }
+            }
           ' "$JAVA_DIR"
 
           MANIFEST="android/app/src/main/AndroidManifest.xml"
@@ -135,7 +252,8 @@ jobs:
               "android.permission.POST_NOTIFICATIONS",
               "android.permission.VIBRATE",
               "android.permission.USE_FULL_SCREEN_INTENT",
-              "android.permission.SYSTEM_ALERT_WINDOW"
+              "android.permission.SYSTEM_ALERT_WINDOW",
+              "android.permission.FOREGROUND_SERVICE"
             ];
             let permBlock = "";
             for (const p of perms) {
