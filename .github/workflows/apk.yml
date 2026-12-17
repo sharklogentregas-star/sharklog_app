@@ -37,7 +37,7 @@ jobs:
           if [ -f index.html ]; then cp index.html app/www/; else cp -r www/. app/www/; fi
           cd app
           npm init -y
-          npm i @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/local-notifications@7
+          npm i @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
           npx cap init Sharklog com.sharklog.app --web-dir www
           npx cap add android
       - name: Adicionar o alarme do WhatsApp
@@ -45,49 +45,6 @@ jobs:
           RUN_NUMBER: ${{ github.run_number }}
         run: |
           mkdir -p alarme
-          cat > alarme/AlarmActivity.java <<'EOF'
-          package com.sharklog.app; // TROQUE pelo pacote do seu app
-
-          import android.app.Activity;
-          import android.content.Intent;
-          import android.graphics.Color;
-          import android.os.Build;
-          import android.os.Bundle;
-          import android.view.Gravity;
-          import android.view.WindowManager;
-          import android.widget.Button;
-          import android.widget.LinearLayout;
-          import android.widget.TextView;
-
-          public class AlarmActivity extends Activity {
-            @Override protected void onCreate(Bundle b) {
-              super.onCreate(b);
-              if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true); }
-              else getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
-              getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-              tratar(getIntent());
-
-              TextView tv = new TextView(this);
-              String t = getIntent().getStringExtra("titulo");
-              tv.setText("CHAMADO\n" + (t == null ? "Hospital" : t));
-              tv.setTextSize(28f); tv.setTextColor(Color.WHITE); tv.setGravity(Gravity.CENTER);
-
-              Button btn = new Button(this);
-              btn.setText("DESLIGAR ALARME"); btn.setTextSize(26f);
-              btn.setOnClickListener(v -> { Alarmes.parar(this); finish(); });
-
-              LinearLayout l = new LinearLayout(this);
-              l.setOrientation(LinearLayout.VERTICAL); l.setGravity(Gravity.CENTER);
-              l.setPadding(48, 48, 48, 48); l.setBackgroundColor(Color.parseColor("#b91c1c"));
-              l.addView(tv); l.addView(btn);
-              setContentView(l);
-            }
-
-            @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); tratar(i); }
-
-            void tratar(Intent i) { if (i.getBooleanExtra("parar", false)) { Alarmes.parar(this); finish(); } }
-          }
-          EOF
           cat > alarme/Alarmes.java <<'EOF'
           package com.sharklog.app; // TROQUE pelo pacote do seu app
 
@@ -198,6 +155,119 @@ jobs:
             }
           }
           EOF
+          cat > alarme/AlarmActivity.java <<'EOF'
+          package com.sharklog.app; // TROQUE pelo pacote do seu app
+
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.graphics.Color;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.view.Gravity;
+          import android.view.WindowManager;
+          import android.widget.Button;
+          import android.widget.LinearLayout;
+          import android.widget.TextView;
+
+          public class AlarmActivity extends Activity {
+            @Override protected void onCreate(Bundle b) {
+              super.onCreate(b);
+              if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true); }
+              else getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+              getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+              tratar(getIntent());
+
+              TextView tv = new TextView(this);
+              String t = getIntent().getStringExtra("titulo");
+              tv.setText("CHAMADO\n" + (t == null ? "Hospital" : t));
+              tv.setTextSize(28f); tv.setTextColor(Color.WHITE); tv.setGravity(Gravity.CENTER);
+
+              Button btn = new Button(this);
+              btn.setText("DESLIGAR ALARME"); btn.setTextSize(26f);
+              btn.setOnClickListener(v -> { Alarmes.parar(this); finish(); });
+
+              LinearLayout l = new LinearLayout(this);
+              l.setOrientation(LinearLayout.VERTICAL); l.setGravity(Gravity.CENTER);
+              l.setPadding(48, 48, 48, 48); l.setBackgroundColor(Color.parseColor("#b91c1c"));
+              l.addView(tv); l.addView(btn);
+              setContentView(l);
+            }
+
+            @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); tratar(i); }
+
+            void tratar(Intent i) { if (i.getBooleanExtra("parar", false)) { Alarmes.parar(this); finish(); } }
+          }
+          EOF
+          cat > alarme/Atalhos.java <<'EOF'
+          package com.sharklog.app;
+
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.os.Build;
+
+          public class Atalhos {
+            public static String pendente = null;
+            static final int ID = 3001;
+
+            public static void ler(Intent i) {
+              if (i != null && i.hasExtra("atalho")) {
+                pendente = i.getStringExtra("atalho");
+                i.removeExtra("atalho");
+              }
+            }
+
+            static int flags() { return PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0); }
+
+            static PendingIntent acao(Context c, String nome, int req) {
+              Intent i = new Intent(c, MainActivity.class)
+                  .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                  .putExtra("atalho", nome);
+              return PendingIntent.getActivity(c, req, i, flags());
+            }
+
+            // Notificação fixa: se o usuário deslizar para tirar, ela é recriada na hora.
+            public static void postar(Context c) {
+              NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+              if (Build.VERSION.SDK_INT >= 26) {
+                NotificationChannel ch = new NotificationChannel("atalhos", "Atalhos Sharklog", NotificationManager.IMPORTANCE_LOW);
+                ch.setShowBadge(false);
+                nm.createNotificationChannel(ch);
+              }
+              Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, "atalhos") : new Notification.Builder(c);
+              PendingIntent apagou = PendingIntent.getBroadcast(c, 9, new Intent(c, AtalhosReceiver.class), flags());
+              b.setSmallIcon(android.R.drawable.ic_menu_send)
+                  .setContentTitle("Sharklog")
+                  .setContentText("Toque para lançar rápido")
+                  .setOngoing(true)
+                  .setShowWhen(false)
+                  .setContentIntent(acao(c, "abrir", 0))
+                  .setDeleteIntent(apagou)
+                  .addAction(android.R.drawable.ic_menu_agenda, "Lanchonete", acao(c, "lanchonete", 1))
+                  .addAction(android.R.drawable.ic_menu_agenda, "Hospital", acao(c, "hospital", 2))
+                  .addAction(android.R.drawable.ic_menu_agenda, "Avulsa", acao(c, "avulsa", 3));
+              Notification n = b.build();
+              n.flags |= Notification.FLAG_NO_CLEAR | Notification.FLAG_ONGOING_EVENT;
+              nm.notify(ID, n);
+            }
+          }
+          EOF
+          cat > alarme/AtalhosReceiver.java <<'EOF'
+          package com.sharklog.app;
+
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+
+          public class AtalhosReceiver extends BroadcastReceiver {
+            @Override public void onReceive(Context c, Intent i) {
+              if (c.getSharedPreferences("sharklog", 0).getBoolean("atalhos", false)) Atalhos.postar(c);
+            }
+          }
+          EOF
           cat > alarme/HospitalNotificationService.java <<'EOF'
           package com.sharklog.app; // TROQUE pelo pacote do seu app
 
@@ -295,6 +365,17 @@ jobs:
                 call.resolve();
               } catch (Exception e) { call.reject("Falha ao salvar: " + e.getMessage()); }
             }
+            @PluginMethod public void ativarAtalhos(PluginCall call) {
+              getContext().getSharedPreferences("sharklog", 0).edit().putBoolean("atalhos", true).apply();
+              Atalhos.postar(getContext());
+              call.resolve();
+            }
+            @PluginMethod public void atalhoPendente(PluginCall call) {
+              JSObject r = new JSObject();
+              r.put("acao", Atalhos.pendente);
+              Atalhos.pendente = null;
+              call.resolve(r);
+            }
             private void abrir(String acao) { getContext().startActivity(new Intent(acao).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
           }
           EOF
@@ -304,6 +385,7 @@ jobs:
           PERMS = """    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
               <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
               <uses-permission android:name="android.permission.VIBRATE"/>
+              <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
           """
           COMP = """        <service android:name=".HospitalNotificationService" android:exported="true"
                       android:label="Sharklog Alarme" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
@@ -311,18 +393,31 @@ jobs:
                   </service>
                   <activity android:name=".AlarmActivity" android:exported="false" android:launchMode="singleTask"
                       android:showWhenLocked="true" android:turnScreenOn="true" android:excludeFromRecents="true"/>
+                  <receiver android:name=".AtalhosReceiver" android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                          <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                      </intent-filter>
+                  </receiver>
               """
           m = b + "/src/main/AndroidManifest.xml"
           t = open(m, encoding="utf-8").read()
           t = t.replace("<application", PERMS + "    <application", 1).replace("</application>", COMP + "</application>", 1)
           open(m, "w", encoding="utf-8").write(t)
           MAIN = """package com.sharklog.app;
+          import android.content.Intent;
           import android.os.Bundle;
           import com.getcapacitor.BridgeActivity;
           public class MainActivity extends BridgeActivity {
             @Override public void onCreate(Bundle b) {
               registerPlugin(SharklogAlarmPlugin.class);
               super.onCreate(b);
+              Atalhos.ler(getIntent());
+            }
+            @Override protected void onNewIntent(Intent i) {
+              super.onNewIntent(i);
+              setIntent(i);
+              Atalhos.ler(i);
             }
           }
           """
