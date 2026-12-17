@@ -5,52 +5,65 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Sharklog Entregas Expressas</title>
 <style>
-:root{--bg:#0f172a;--card:#1e293b;--card-2:#0b1220;--text:#f8fafc;--muted:#94a3b8;--accent:#38bdf8;--accent-2:#0284c7;--ok:#22c55e;--border:#334155}
-*{box-sizing:border-box}
-body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);padding-bottom:40px}
-header{background:var(--card-2);border-bottom:1px solid var(--border);padding:14px 16px;position:sticky;top:0;z-index:10}
-header h1{margin:0;font-size:1.1rem;color:var(--accent)}
-header small{color:var(--muted);font-size:.8rem}
-nav{display:flex;gap:8px;padding:10px 16px;background:var(--card-2);border-bottom:1px solid var(--border);overflow-x:auto}
-nav button{background:var(--card);color:var(--text);border:1px solid var(--border);padding:8px 12px;border-radius:8px;font-weight:600;cursor:pointer;white-space:nowrap}
-nav button.active{background:var(--accent-2);border-color:var(--accent);color:#fff}
-main{max-width:900px;margin:16px auto;padding:0 16px}
-.tab{display:none}.tab.active{display:block}
-.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px}
-.card h2,.card h3{margin-top:0;font-size:1rem;color:var(--accent)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
-label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:4px}
-input,select{width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--border);background:var(--card-2);color:var(--text);font-size:.95rem}
-.btn{background:var(--accent-2);color:#fff;border:none;padding:10px 14px;border-radius:8px;font-weight:700;cursor:pointer;margin-top:10px}
-.btn.ok{background:#15803d}.btn.secondary{background:#334155}
-.btn.danger{background:#b91c1c;padding:6px 10px;margin-top:0;font-size:.8rem}
+:root{--bg:#050816;--card:rgba(15,23,42,.62);--text:#e8f1ff;--muted:#7f93b2;--accent:#22d3ee;--violet:#8b5cf6;--border:rgba(56,189,248,.18)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);color-scheme:dark;
+  background:radial-gradient(900px 500px at 10% -10%,rgba(34,211,238,.18),transparent 60%),radial-gradient(800px 500px at 100% 10%,rgba(139,92,246,.18),transparent 60%),var(--bg);
+  background-attachment:fixed;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:20;padding:14px 18px;background:rgba(5,8,22,.75);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}
+header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--accent),var(--violet),transparent)}
+header h1{margin:0;font-size:1.15rem;letter-spacing:.18em;font-weight:800;background:linear-gradient(90deg,#67e8f9,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent}
+header small{color:var(--muted);font-size:.7rem;letter-spacing:.12em;text-transform:uppercase}
+nav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:30;display:flex;gap:2px;padding:6px;border-radius:20px;background:rgba(8,13,32,.85);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--border);box-shadow:0 10px 40px rgba(0,0,0,.5),0 0 24px rgba(34,211,238,.12)}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;background:transparent;border:0;color:var(--muted);padding:7px 2px;border-radius:14px;font-size:.6rem;font-weight:600;letter-spacing:.03em;cursor:pointer}
+nav button i{font-style:normal;font-size:1.25rem;filter:grayscale(.7)}
+nav button.active{color:#fff;background:linear-gradient(135deg,rgba(34,211,238,.28),rgba(139,92,246,.28));box-shadow:inset 0 0 0 1px rgba(103,232,249,.45),0 0 16px rgba(34,211,238,.3)}
+nav button.active i{filter:none}
+main{max-width:900px;margin:16px auto;padding:0 14px}
+.tab{display:none}.tab.active{display:block;animation:ent .35s ease}
+@keyframes ent{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.card{background:var(--card);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:18px;padding:16px;margin-bottom:16px;box-shadow:0 8px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.04)}
+.card h2,.card h3{margin:0 0 12px;font-size:.92rem;letter-spacing:.08em;text-transform:uppercase;color:#67e8f9;display:flex;align-items:center;gap:8px}
+.card h2::before,.card h3::before{content:"";width:4px;height:16px;border-radius:2px;background:linear-gradient(var(--accent),var(--violet));box-shadow:0 0 10px var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+label{display:block;font-size:.68rem;color:var(--muted);margin-bottom:5px;letter-spacing:.06em;text-transform:uppercase}
+input,select,textarea{width:100%;padding:11px 12px;border-radius:12px;border:1px solid rgba(148,163,184,.22);background:rgba(2,6,23,.65);color:var(--text);font-size:.95rem;outline:none;transition:.2s}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(34,211,238,.18),0 0 18px rgba(34,211,238,.18)}
+.btn{background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;border:0;padding:11px 16px;border-radius:12px;font-weight:700;letter-spacing:.03em;cursor:pointer;margin-top:12px;box-shadow:0 6px 18px rgba(99,102,241,.35);transition:transform .15s}
+.btn:active{transform:scale(.96)}
+.btn.ok{background:linear-gradient(135deg,#10b981,#06b6d4);box-shadow:0 6px 18px rgba(16,185,129,.3)}
+.btn.secondary{background:rgba(51,65,85,.7);box-shadow:inset 0 0 0 1px rgba(148,163,184,.25)}
+.btn.danger{background:linear-gradient(135deg,#ef4444,#be123c);padding:6px 11px;margin-top:0;font-size:.78rem;box-shadow:none}
 .tblwrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;margin-top:10px;font-size:.88rem}
-th,td{border:1px solid var(--border);padding:8px;text-align:left}
-th{background:var(--card-2);color:var(--accent)}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:.86rem}
+th,td{padding:10px 8px;text-align:left;border-bottom:1px solid rgba(148,163,184,.14)}
+th{color:#67e8f9;font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;background:rgba(34,211,238,.06)}
+tbody tr:hover{background:rgba(34,211,238,.05)}
 .right{text-align:right}.center{text-align:center}
-.row-actions{display:flex;gap:6px;flex-wrap:wrap}
-.status-msg{margin-top:8px;font-size:.85rem;color:var(--ok)}
-.hint{font-size:.8rem;color:var(--muted);margin:8px 0 0}
-.report-box{background:#fff;color:#0f172a;border-radius:10px;padding:16px;margin-top:12px}
-.report-box h3,.report-box h4{color:#0f172a;margin:10px 0 6px}
-.report-box table th{background:#e2e8f0;color:#0f172a;border-color:#94a3b8}
-.report-box table td{border-color:#cbd5e1}
+.row-actions{display:flex;gap:8px;flex-wrap:wrap}
+.status-msg{margin-top:10px;font-size:.84rem;color:#6ee7b7}
+.hint{font-size:.78rem;color:var(--muted);margin:8px 0 0}
+.report-box{background:#f8fafc;color:#0f172a;border-radius:14px;padding:16px;margin-top:14px;box-shadow:0 0 30px rgba(34,211,238,.15)}
+.report-box h3,.report-box h4{color:#0f172a;margin:10px 0 6px;font-size:1rem;letter-spacing:0;text-transform:none;display:block}
+.report-box h3::before{display:none}
+.report-box table th{background:#e2e8f0;color:#0f172a;letter-spacing:0;text-transform:none;font-size:.85rem}
+.report-box table th,.report-box table td{border:1px solid #cbd5e1}
+.report-box tbody tr:hover{background:transparent}
 </style>
 </head>
 <body>
 <header>
-  <h1>Sharklog Entregas Expressas</h1>
-  <small>Controle de Rotas, Destinos e Relatórios (.xlsx)</small>
+  <h1>🦈 SHARKLOG</h1>
+  <small>Entregas Expressas · Painel de Controle</small>
 </header>
 
 <nav>
-  <button class="active" data-tab="tab-corridas" onclick="abrirAba('tab-corridas')">Corridas</button>
-  <button data-tab="tab-extras" onclick="abrirAba('tab-extras')">Lanchonete & Gastos</button>
-  <button data-tab="tab-moto" onclick="abrirAba('tab-moto')">Moto</button>
-  <button data-tab="tab-relatorio" onclick="abrirAba('tab-relatorio')">Relatórios</button>
-  <button data-tab="tab-calc" onclick="abrirAba('tab-calc')">Calculadora</button>
-  <button data-tab="tab-config" onclick="abrirAba('tab-config')">Configurações</button>
+  <button class="active" data-tab="tab-corridas" onclick="abrirAba('tab-corridas')"><i>🏍️</i>Corridas</button>
+  <button data-tab="tab-extras" onclick="abrirAba('tab-extras')"><i>🧾</i>Extras</button>
+  <button data-tab="tab-moto" onclick="abrirAba('tab-moto')"><i>🔧</i>Moto</button>
+  <button data-tab="tab-relatorio" onclick="abrirAba('tab-relatorio')"><i>📊</i>Relatórios</button>
+  <button data-tab="tab-calc" onclick="abrirAba('tab-calc')"><i>🧮</i>Calc</button>
+  <button data-tab="tab-config" onclick="abrirAba('tab-config')"><i>⚙️</i>Config</button>
 </nav>
 
 <main>
@@ -231,6 +244,7 @@ th{background:var(--card-2);color:var(--accent)}
 
     <div class="card">
       <h2>Alarme de Chamados (WhatsApp)</h2>
+      <p class="hint" id="alAmbiente"></p>
       <label>Contatos monitorados (um por linha)</label>
       <textarea id="alContatos" rows="4" style="width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--border);background:var(--card-2);color:var(--text);font-size:.95rem"></textarea>
       <div class="grid" style="margin-top:10px">
@@ -695,27 +709,22 @@ function linhasHospital(d) {
 }
 
 async function salvarArquivo(nome, texto, mime) {
-  const cap = window.Capacitor;
-  const fs = cap && cap.Plugins && cap.Plugins.Filesystem;
-  if (fs) {
-    let saved;
+  const dados = typeof texto === "string" ? btoa(unescape(encodeURIComponent(texto))) : b64(texto);
+  if (ehNativo()) {
     try {
-      saved = await fs.writeFile({ path: nome, data: typeof texto === "string" ? btoa(unescape(encodeURIComponent(texto))) : b64(texto), directory: "DOCUMENTS" });
+      await SA().salvarDownload({ nome, base64: dados, mime });
+      return { ok: true, msg: `${nome} salvo na pasta Downloads do celular.` };
     } catch (e) {
       return { ok: false, msg: "Erro ao salvar o arquivo: " + (e && e.message ? e.message : e) };
     }
-    try {
-      if (cap.Plugins.Share && saved && saved.uri) await cap.Plugins.Share.share({ title: nome, url: saved.uri });
-    } catch (_) { /* compartilhamento cancelado: o arquivo já foi salvo */ }
-    return { ok: true, msg: `${nome} salvo em Documentos.` };
   }
   try {
-    const url = URL.createObjectURL(new Blob([texto], { type: mime }));
+    const url = URL.createObjectURL(new Blob([typeof texto === "string" ? texto : texto], { type: mime }));
     const a = document.createElement("a");
     a.href = url; a.download = nome;
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    return { ok: true, msg: `${nome} gerado.` };
+    return { ok: true, msg: `${nome} baixado.` };
   } catch (e) {
     return { ok: false, msg: "Erro ao gerar o arquivo: " + (e && e.message ? e.message : e) };
   }
@@ -897,16 +906,16 @@ function renderizarMoto() {
 }
 
 /* ---------- Alarme de chamados (Android nativo) ---------- */
+function ehNativo() { const C = window.Capacitor; return !!(C && C.isNativePlatform && C.isNativePlatform()); }
 let _sa = null;
 function SA() {
-  try {
-    const C = window.Capacitor;
-    if (!_sa && C) _sa = C.registerPlugin ? C.registerPlugin("SharklogAlarm") : (C.Plugins && C.Plugins.SharklogAlarm);
-  } catch (_) {}
+  if (!ehNativo()) return null;
+  try { if (!_sa) _sa = window.Capacitor.registerPlugin("SharklogAlarm"); } catch (_) {}
   return _sa;
 }
 
 function preencherAlarme() {
+  $("alAmbiente").textContent = ehNativo() ? "Ambiente: app Android instalado ✔" : "Ambiente: navegador. O alarme e o download automático só funcionam no APK gerado pelo GitHub (aba Releases).";
   const a = db.alarme;
   $("alAtivo").value = a.ativo ? "1" : "0";
   $("alContatos").value = (a.contatos || []).join("\n");
@@ -928,7 +937,7 @@ function lerAlarme() {
 
 async function aplicarAlarme(mostrar) {
   const p = SA(), m = $("msgAlarme");
-  if (!p) { if (mostrar) m.textContent = "O alarme só funciona no app instalado no Android."; return; }
+  if (!p) { if (mostrar) m.textContent = "Isto não está rodando dentro do APK gerado pelo GitHub. Instale o APK da aba Releases e abra por ele."; return; }
   try {
     await p.salvarConfig({ json: JSON.stringify(db.alarme) });
     const r = await p.acessoAtivo();
@@ -940,7 +949,7 @@ function salvarAlarme() { lerAlarme(); salvarDB(); aplicarAlarme(true); }
 
 async function chamarAlarme(metodo, args) {
   const p = SA(), m = $("msgAlarme");
-  if (!p) { m.textContent = "O alarme só funciona no app instalado no Android."; return; }
+  if (!p) { m.textContent = "Isto não está rodando dentro do APK gerado pelo GitHub. Instale o APK da aba Releases e abra por ele."; return; }
   try {
     if (metodo === "testar") { lerAlarme(); salvarDB(); await aplicarAlarme(false); }
     await p[metodo](args || {});
@@ -978,8 +987,8 @@ function atalho(id) {
 }
 
 async function iniciarNotificacao() {
-  const LN = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
-  if (!LN) return;
+  if (!ehNativo()) return;
+  const C = window.Capacitor, LN = (C.Plugins && C.Plugins.LocalNotifications) || C.registerPlugin("LocalNotifications");
   try {
     const p = await LN.requestPermissions();
     if (p.display !== "granted") return;
