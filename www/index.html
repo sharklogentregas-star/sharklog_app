@@ -712,7 +712,9 @@ async function salvarArquivo(nome, texto, mime) {
   const dados = typeof texto === "string" ? btoa(unescape(encodeURIComponent(texto))) : b64(texto);
   if (ehNativo()) {
     try {
-      await SA().salvarDownload({ nome, base64: dados, mime });
+      const pl = SA();
+      if (!pl) return { ok: false, msg: semPluginMsg() };
+      await pl.salvarDownload({ nome, base64: dados, mime });
       return { ok: true, msg: `${nome} salvo na pasta Downloads do celular.` };
     } catch (e) {
       return { ok: false, msg: "Erro ao salvar o arquivo: " + (e && e.message ? e.message : e) };
@@ -910,8 +912,19 @@ function ehNativo() { const C = window.Capacitor; return !!(C && C.isNativePlatf
 let _sa = null;
 function SA() {
   if (!ehNativo()) return null;
-  try { if (!_sa) _sa = window.Capacitor.registerPlugin("SharklogAlarm"); } catch (_) {}
+  if (!_sa) {
+    try {
+      const C = window.Capacitor;
+      _sa = (C.Plugins && C.Plugins.SharklogAlarm) || (typeof C.registerPlugin === "function" ? C.registerPlugin("SharklogAlarm") : null);
+    } catch (_) {}
+  }
   return _sa;
+}
+
+function semPluginMsg() {
+  return ehNativo()
+    ? "O plugin do alarme não foi encontrado neste APK. Gere o APK de novo pelo GitHub (Actions) e reinstale."
+    : "Isto não está rodando dentro do APK gerado pelo GitHub. Instale o APK da aba Releases e abra por ele.";
 }
 
 function preencherAlarme() {
@@ -937,7 +950,7 @@ function lerAlarme() {
 
 async function aplicarAlarme(mostrar) {
   const p = SA(), m = $("msgAlarme");
-  if (!p) { if (mostrar) m.textContent = "Isto não está rodando dentro do APK gerado pelo GitHub. Instale o APK da aba Releases e abra por ele."; return; }
+  if (!p) { if (mostrar) m.textContent = semPluginMsg(); return; }
   try {
     await p.salvarConfig({ json: JSON.stringify(db.alarme) });
     const r = await p.acessoAtivo();
@@ -949,7 +962,7 @@ function salvarAlarme() { lerAlarme(); salvarDB(); aplicarAlarme(true); }
 
 async function chamarAlarme(metodo, args) {
   const p = SA(), m = $("msgAlarme");
-  if (!p) { m.textContent = "Isto não está rodando dentro do APK gerado pelo GitHub. Instale o APK da aba Releases e abra por ele."; return; }
+  if (!p) { m.textContent = semPluginMsg(); return; }
   try {
     if (metodo === "testar") { lerAlarme(); salvarDB(); await aplicarAlarme(false); }
     await p[metodo](args || {});
@@ -988,19 +1001,23 @@ function atalho(id) {
 
 async function iniciarNotificacao() {
   if (!ehNativo()) return;
-  const C = window.Capacitor, LN = (C.Plugins && C.Plugins.LocalNotifications) || C.registerPlugin("LocalNotifications");
+  const C = window.Capacitor, LN = C.Plugins && C.Plugins.LocalNotifications;
   try {
-    const p = await LN.requestPermissions();
-    if (p.display !== "granted") return;
-    await LN.registerActionTypes({ types: [{ id: "ATALHOS", actions: [
-      { id: "lanchonete", title: "Lanchonete", foreground: true },
-      { id: "hospital", title: "Hospital", foreground: true },
-      { id: "avulsa", title: "Avulsa", foreground: true }] }] });
-    if (LN.createChannel) await LN.createChannel({ id: "atalhos", name: "Atalhos Sharklog", importance: 2, visibility: 1 });
-    await LN.schedule({ notifications: [{ id: 1001, title: "Sharklog", body: "Lançar: Lanchonete, Hospital ou Avulsa", channelId: "atalhos", actionTypeId: "ATALHOS", ongoing: true, autoCancel: false, schedule: { at: new Date(Date.now() + 1500) } }] });
-    LN.addListener("localNotificationActionPerformed", e => { if (["lanchonete", "hospital", "avulsa"].includes(e.actionId)) atalho(e.actionId); });
+    if (LN) { const p = await LN.requestPermissions(); if (p.display !== "granted") return; }
+    const sa = SA();
+    if (sa) await sa.ativarAtalhos();
   } catch (_) {}
 }
+
+async function verificarAtalho() {
+  const sa = SA();
+  if (!sa || document.hidden) return;
+  try {
+    const r = await sa.atalhoPendente();
+    if (r && ["lanchonete", "hospital", "avulsa"].includes(r.acao)) atalho(r.acao);
+  } catch (_) {}
+}
+setInterval(verificarAtalho, 1000);
 
 /* ---------- Backup ---------- */
 async function exportarBackup() {
