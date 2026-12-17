@@ -1,0 +1,326 @@
+name: Gerar APK do Sharklog
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [index.html, www/**, .github/workflows/apk.yml]
+permissions:
+  contents: write
+concurrency:
+  group: apk
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Chave de assinatura (criada uma vez)
+        run: |
+          if [ ! -f sharklog.keystore ]; then
+            keytool -genkeypair -keystore sharklog.keystore -alias sharklog -keyalg RSA -keysize 2048 -validity 10000 -storepass sharklog123 -keypass sharklog123 -dname "CN=Sharklog"
+            git config user.name "github-actions"
+            git config user.email "actions@github.com"
+            git add sharklog.keystore
+            git commit -m "Adiciona chave de assinatura do app"
+            git push
+          fi
+      - name: Criar projeto Android
+        run: |
+          mkdir -p app/www
+          if [ -f index.html ]; then cp index.html app/www/; else cp -r www/. app/www/; fi
+          cd app
+          npm init -y
+          npm i @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/local-notifications@7
+          npx cap init Sharklog com.sharklog.app --web-dir www
+          npx cap add android
+      - name: Adicionar o alarme do WhatsApp
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          mkdir -p alarme
+          cat > alarme/AlarmActivity.java <<'EOF'
+          package com.sharklog.app; // TROQUE pelo pacote do seu app
+
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.graphics.Color;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.view.Gravity;
+          import android.view.WindowManager;
+          import android.widget.Button;
+          import android.widget.LinearLayout;
+          import android.widget.TextView;
+
+          public class AlarmActivity extends Activity {
+            @Override protected void onCreate(Bundle b) {
+              super.onCreate(b);
+              if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true); }
+              else getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+              getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+              tratar(getIntent());
+
+              TextView tv = new TextView(this);
+              String t = getIntent().getStringExtra("titulo");
+              tv.setText("CHAMADO\n" + (t == null ? "Hospital" : t));
+              tv.setTextSize(28f); tv.setTextColor(Color.WHITE); tv.setGravity(Gravity.CENTER);
+
+              Button btn = new Button(this);
+              btn.setText("DESLIGAR ALARME"); btn.setTextSize(26f);
+              btn.setOnClickListener(v -> { Alarmes.parar(this); finish(); });
+
+              LinearLayout l = new LinearLayout(this);
+              l.setOrientation(LinearLayout.VERTICAL); l.setGravity(Gravity.CENTER);
+              l.setPadding(48, 48, 48, 48); l.setBackgroundColor(Color.parseColor("#b91c1c"));
+              l.addView(tv); l.addView(btn);
+              setContentView(l);
+            }
+
+            @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); tratar(i); }
+
+            void tratar(Intent i) { if (i.getBooleanExtra("parar", false)) { Alarmes.parar(this); finish(); } }
+          }
+          EOF
+          cat > alarme/Alarmes.java <<'EOF'
+          package com.sharklog.app; // TROQUE pelo pacote do seu app
+
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.media.AudioAttributes;
+          import android.media.AudioManager;
+          import android.media.MediaPlayer;
+          import android.media.RingtoneManager;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.os.VibrationEffect;
+          import android.os.Vibrator;
+          import org.json.JSONObject;
+          import java.util.Calendar;
+
+          public class Alarmes {
+            static MediaPlayer mp;
+            static Vibrator vib;
+            static Runnable parada;
+            static final Handler h = new Handler(Looper.getMainLooper());
+
+            public static boolean tocando() { return mp != null; }
+
+            public static JSONObject cfg(Context c) {
+              try { return new JSONObject(c.getSharedPreferences("sharklog", 0).getString("cfg", "{}")); }
+              catch (Exception e) { return new JSONObject(); }
+            }
+
+            static int min(String s) { String[] p = s.split(":"); return Integer.parseInt(p[0]) * 60 + Integer.parseInt(p[1]); }
+
+            static boolean ehNoite(JSONObject cfg) {
+              try {
+                Calendar c = Calendar.getInstance();
+                int agora = c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE);
+                int ini = min(cfg.optString("noiteIni", "18:00")), fim = min(cfg.optString("noiteFim", "06:00"));
+                return ini > fim ? (agora >= ini || agora < fim) : (agora >= ini && agora < fim);
+              } catch (Exception e) { return false; }
+            }
+
+            public static void disparar(Context c, String titulo, String texto, String modoForcado) {
+              JSONObject cfg = cfg(c);
+              String modo = modoForcado != null ? modoForcado : (ehNoite(cfg) ? "noite" : "dia");
+              JSONObject m = cfg.optJSONObject(modo);
+              iniciar(c, m == null ? 100 : m.optInt("vol", 100), m == null || m.optBoolean("vib", true));
+              notificar(c, titulo, texto);
+            }
+
+            static void iniciar(Context c, int vol, boolean vibrar) {
+              if (mp != null) return;
+              try {
+                AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+                am.setStreamVolume(AudioManager.STREAM_ALARM, Math.max(1, am.getStreamMaxVolume(AudioManager.STREAM_ALARM) * vol / 100), 0);
+                Uri uri = RingtoneManager.getActualDefaultRingtoneUri(c, RingtoneManager.TYPE_ALARM);
+                if (uri == null) uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+                if (uri == null) uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+                mp = new MediaPlayer();
+                mp.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+                mp.setDataSource(c, uri);
+                mp.setLooping(true);
+                mp.prepare();
+                mp.start();
+                if (vibrar) {
+                  vib = (Vibrator) c.getSystemService(Context.VIBRATOR_SERVICE);
+                  long[] p = {0, 800, 600};
+                  if (Build.VERSION.SDK_INT >= 26) vib.vibrate(VibrationEffect.createWaveform(p, 0)); else vib.vibrate(p, 0);
+                }
+                parada = () -> parar();
+                h.postDelayed(parada, 120000); // desliga sozinho em 2 minutos
+              } catch (Exception e) { parar(); }
+            }
+
+            public static void parar() {
+              try { if (mp != null) { mp.stop(); mp.release(); } } catch (Exception e) { }
+              mp = null;
+              if (vib != null) { vib.cancel(); vib = null; }
+              if (parada != null) { h.removeCallbacks(parada); parada = null; }
+            }
+
+            public static void parar(Context c) {
+              parar();
+              ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(2001);
+            }
+
+            static void notificar(Context c, String titulo, String texto) {
+              NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+              if (Build.VERSION.SDK_INT >= 26) {
+                NotificationChannel ch = new NotificationChannel("chamados", "Chamados do hospital", NotificationManager.IMPORTANCE_HIGH);
+                ch.setSound(null, null);
+                nm.createNotificationChannel(ch);
+              }
+              Intent abrir = new Intent(c, AlarmActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("titulo", titulo);
+              Intent parar = new Intent(c, AlarmActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("parar", true);
+              int f = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+              PendingIntent pa = PendingIntent.getActivity(c, 0, abrir, f), pp = PendingIntent.getActivity(c, 1, parar, f);
+              Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, "chamados") : new Notification.Builder(c);
+              b.setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setContentTitle("CHAMADO: " + titulo).setContentText(texto)
+                  .setCategory(Notification.CATEGORY_ALARM).setFullScreenIntent(pa, true).setContentIntent(pa).setOngoing(true)
+                  .addAction(android.R.drawable.ic_delete, "DESLIGAR", pp);
+              nm.notify(2001, b.build());
+            }
+          }
+          EOF
+          cat > alarme/HospitalNotificationService.java <<'EOF'
+          package com.sharklog.app; // TROQUE pelo pacote do seu app
+
+          import android.app.Notification;
+          import android.service.notification.NotificationListenerService;
+          import android.service.notification.StatusBarNotification;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+          import java.text.Normalizer;
+
+          public class HospitalNotificationService extends NotificationListenerService {
+            @Override public void onNotificationPosted(StatusBarNotification sbn) {
+              if (!"com.whatsapp".equals(sbn.getPackageName())) return;
+              Notification n = sbn.getNotification();
+              if ((n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return;
+              CharSequence t = n.extras.getCharSequence(Notification.EXTRA_TITLE);
+              if (t == null) return;
+              CharSequence x = n.extras.getCharSequence(Notification.EXTRA_TEXT);
+              JSONObject cfg = Alarmes.cfg(this);
+              if (!cfg.optBoolean("ativo", true) || Alarmes.tocando()) return;
+              JSONArray lista = cfg.optJSONArray("contatos");
+              if (lista == null) return;
+              String alvo = norm(t.toString());
+              for (int i = 0; i < lista.length(); i++) {
+                String c = norm(lista.optString(i));
+                if (!c.isEmpty() && alvo.contains(c)) { Alarmes.disparar(this, t.toString(), x == null ? "" : x.toString(), null); return; }
+              }
+            }
+
+            static String norm(String s) {
+              return Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase().trim();
+            }
+          }
+          EOF
+          cat > alarme/SharklogAlarmPlugin.java <<'EOF'
+          package com.sharklog.app; // TROQUE pelo pacote do seu app
+
+          import android.content.Intent;
+          import android.provider.Settings;
+          import androidx.core.app.NotificationManagerCompat;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+
+          @CapacitorPlugin(name = "SharklogAlarm")
+          public class SharklogAlarmPlugin extends Plugin {
+            @PluginMethod public void salvarConfig(PluginCall call) {
+              getContext().getSharedPreferences("sharklog", 0).edit().putString("cfg", call.getString("json", "{}")).apply();
+              call.resolve();
+            }
+            @PluginMethod public void abrirAcessoNotificacoes(PluginCall call) { abrir(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS); call.resolve(); }
+            @PluginMethod public void abrirBateria(PluginCall call) { abrir(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS); call.resolve(); }
+            @PluginMethod public void acessoAtivo(PluginCall call) {
+              JSObject r = new JSObject();
+              r.put("ativo", NotificationManagerCompat.getEnabledListenerPackages(getContext()).contains(getContext().getPackageName()));
+              call.resolve(r);
+            }
+            @PluginMethod public void testar(PluginCall call) {
+              Alarmes.disparar(getContext(), "TESTE", "Alarme de teste", call.getString("modo", "dia"));
+              call.resolve();
+            }
+            private void abrir(String acao) { getContext().startActivity(new Intent(acao).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+          }
+          EOF
+          cat > alarme/aplicar.py <<'EOF'
+          import os, re
+          b = "app/android/app"
+          PERMS = """    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+              <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
+              <uses-permission android:name="android.permission.VIBRATE"/>
+          """
+          COMP = """        <service android:name=".HospitalNotificationService" android:exported="true"
+                      android:label="Sharklog Alarme" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+                      <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
+                  </service>
+                  <activity android:name=".AlarmActivity" android:exported="false" android:launchMode="singleTask"
+                      android:showWhenLocked="true" android:turnScreenOn="true" android:excludeFromRecents="true"/>
+              """
+          m = b + "/src/main/AndroidManifest.xml"
+          t = open(m, encoding="utf-8").read()
+          t = t.replace("<application", PERMS + "    <application", 1).replace("</application>", COMP + "</application>", 1)
+          open(m, "w", encoding="utf-8").write(t)
+          MAIN = """package com.sharklog.app;
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+          public class MainActivity extends BridgeActivity {
+            @Override public void onCreate(Bundle b) {
+              registerPlugin(SharklogAlarmPlugin.class);
+              super.onCreate(b);
+            }
+          }
+          """
+          open(b + "/src/main/java/com/sharklog/app/MainActivity.java", "w", encoding="utf-8").write(MAIN)
+          g = b + "/build.gradle"
+          t = open(g, encoding="utf-8").read()
+          ks = os.path.abspath("sharklog.keystore")
+          sig = """android {
+              signingConfigs {
+                  debug {
+                      storeFile file("%s")
+                      storePassword "sharklog123"
+                      keyAlias "sharklog"
+                      keyPassword "sharklog123"
+                  }
+              }""" % ks
+          t = t.replace("android {", sig, 1)
+          t = re.sub(r"versionCode\s*=?\s*\d+", "versionCode " + os.environ.get("RUN_NUMBER", "1"), t, count=1)
+          open(g, "w", encoding="utf-8").write(t)
+          EOF
+          cp alarme/*.java app/android/app/src/main/java/com/sharklog/app/
+          python3 alarme/aplicar.py
+      - name: Compilar
+        run: |
+          cd app
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - name: Publicar APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.run_number }}
+          name: Sharklog APK ${{ github.run_number }}
+          files: app/android/app/build/outputs/apk/debug/app-debug.apk
