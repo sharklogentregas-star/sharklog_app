@@ -260,6 +260,7 @@ tbody tr:hover{background:rgba(34,211,238,.05)}
         <button class="btn ok" onclick="salvarAlarme()">Salvar e Aplicar</button>
         <button class="btn secondary" onclick="chamarAlarme('abrirAcessoNotificacoes')">Permitir acesso a notificações</button>
         <button class="btn secondary" onclick="chamarAlarme('abrirBateria')">Economia de bateria</button>
+        <button class="btn secondary" onclick="chamarAlarme('abrirPermissaoTelaCheia')">Permitir alerta em tela cheia</button>
         <button class="btn secondary" onclick="chamarAlarme('testar',{modo:'dia'})">Testar Dia</button>
         <button class="btn secondary" onclick="chamarAlarme('testar',{modo:'noite'})">Testar Noite</button>
       </div>
@@ -923,12 +924,14 @@ function SA() {
 
 function semPluginMsg() {
   return ehNativo()
-    ? "O plugin do alarme não foi encontrado neste APK. Gere o APK de novo pelo GitHub (Actions) e reinstale."
-    : "Isto não está rodando dentro do APK gerado pelo GitHub. Instale o APK da aba Releases e abra por ele.";
+    ? "O plugin do alarme não foi encontrado neste APK. Gere novamente pela aba Actions do GitHub e instale o artefato sharklog-apk."
+    : "Isto não está rodando dentro do APK. Gere e instale o arquivo sharklog-apk pela aba Actions do GitHub.";
 }
 
 function preencherAlarme() {
-  $("alAmbiente").textContent = ehNativo() ? "Ambiente: app Android instalado ✔" : "Ambiente: navegador. O alarme e o download automático só funcionam no APK gerado pelo GitHub (aba Releases).";
+  $("alAmbiente").textContent = ehNativo()
+    ? "Ambiente: app Android instalado ✔"
+    : "Ambiente: navegador. O alarme e o salvamento direto em Downloads funcionam no APK instalado.";
   const a = db.alarme;
   $("alAtivo").value = a.ativo ? "1" : "0";
   $("alContatos").value = (a.contatos || []).join("\n");
