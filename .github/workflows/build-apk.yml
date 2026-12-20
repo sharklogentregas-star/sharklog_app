@@ -5,295 +5,188 @@ on:
   push:
     branches:
       - main
+    paths:
+      - 'www/**'
+      - 'native/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'capacitor.config.json'
+      - '.github/workflows/build-apk.yml'
 
-env:
-  ANDROID_HOME: /opt/android-sdk
-  ANDROID_SDK_ROOT: /opt/android-sdk
+permissions:
+  contents: read
+
+concurrency:
+  group: sharklog-apk
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /opt/android-sdk
+      ANDROID_SDK_ROOT: /opt/android-sdk
 
     steps:
-      - name: Baixar código do repositório
+      - name: Baixar código
         uses: actions/checkout@v4
 
       - name: Configurar Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: '20'
 
-      - name: Configurar Java 17
+      - name: Configurar Java
         uses: actions/setup-java@v4
         with:
-          distribution: "temurin"
-          java-version: "17"
+          distribution: temurin
+          java-version: '17'
 
       - name: Instalar Android SDK
+        shell: bash
         run: |
+          set -euo pipefail
           mkdir -p "$ANDROID_HOME/cmdline-tools"
-          curl -sSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o cmdline-tools.zip
-          unzip -q cmdline-tools.zip -d "$ANDROID_HOME/cmdline-tools"
+          curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/android-tools.zip
+          unzip -q /tmp/android-tools.zip -d "$ANDROID_HOME/cmdline-tools"
           mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
-          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
-          yes | sdkmanager --licenses > /dev/null
-          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            'platform-tools' 'platforms;android-34' 'build-tools;34.0.0'
 
-      - name: Instalar dependências do Capacitor
+      - name: Instalar dependências
         run: npm install
 
-      - name: Preparar plataforma Android, ícone e serviços nativos
+      - name: Criar plataforma Android
+        run: npx cap add android
+
+      - name: Integrar código Android do Sharklog
+        shell: bash
         run: |
-          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
-          if [ ! -d "android" ]; then
-            npx cap add android
-          else
-            npx cap sync android
-          fi
-
-          curl -sSL "https://i.imgur.com/ryw3NT7.jpeg" -o sharklog_logo.jpg
-          for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
-            RES_DIR="android/app/src/main/res/$dir"
-            mkdir -p "$RES_DIR"
-            find "$RES_DIR" -maxdepth 1 -type f -name "ic_launcher*" -delete
-            cp sharklog_logo.jpg "$RES_DIR/ic_launcher.jpg"
-            cp sharklog_logo.jpg "$RES_DIR/ic_launcher_round.jpg"
-            cp sharklog_logo.jpg "$RES_DIR/ic_launcher_foreground.jpg"
-          done
-
-          mkdir -p "android/app/src/main/res/mipmap-anydpi-v26"
-          cat << 'EOF' > "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml"
-          <?xml version="1.0" encoding="utf-8"?>
-          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-              <background android:drawable="@mipmap/ic_launcher_foreground" />
-              <foreground android:drawable="@mipmap/ic_launcher_foreground" />
-          </adaptive-icon>
-          EOF
-
-          cat << 'EOF' > "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml"
-          <?xml version="1.0" encoding="utf-8"?>
-          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-              <background android:drawable="@mipmap/ic_launcher_foreground" />
-              <foreground android:drawable="@mipmap/ic_launcher_foreground" />
-          </adaptive-icon>
-          EOF
-
+          set -euo pipefail
           JAVA_DIR="android/app/src/main/java/com/sharklog/entregas"
           mkdir -p "$JAVA_DIR"
-          node -e '
-            const fs = require("fs");
-            const path = require("path");
+          cp native/*.java "$JAVA_DIR/"
 
-            const notifListenerCode = [
-              "package com.sharklog.entregas;",
-              "",
-              "import android.app.Notification;",
-              "import android.content.Intent;",
-              "import android.service.notification.NotificationListenerService;",
-              "import android.service.notification.StatusBarNotification;",
-              "import android.util.Log;",
-              "",
-              "public class SharklogNotifListener extends NotificationListenerService {",
-              "    @Override",
-              "    public void onNotificationPosted(StatusBarNotification sbn) {",
-              "        try {",
-              "            String pkg = sbn.getPackageName();",
-              "            if (!\"com.whatsapp\".equals(pkg) && !\"com.whatsapp.w4b\".equals(pkg)) {",
-              "                return;",
-              "            }",
-              "            Notification notif = sbn.getNotification();",
-              "            if (notif == null || notif.extras == null) return;",
-              "            String title = notif.extras.getString(Notification.EXTRA_TITLE, \"\");",
-              "            CharSequence textSeq = notif.extras.getCharSequence(Notification.EXTRA_TEXT, \"\");",
-              "            String text = textSeq != null ? textSeq.toString() : \"\";",
-              "            String titleNorm = title.toLowerCase();",
-              "            if (titleNorm.contains(\"hospital navegantes\") || titleNorm.contains(\"farmácia hospital\") || titleNorm.contains(\"farmacia hospital\")) {",
-              "                Intent wakeIntent = new Intent(this, MainActivity.class);",
-              "                wakeIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);",
-              "                wakeIntent.putExtra(\"whatsapp_alert_title\", title);",
-              "                wakeIntent.putExtra(\"whatsapp_alert_body\", text);",
-              "                wakeIntent.putExtra(\"whatsapp_alert_ts\", System.currentTimeMillis());",
-              "                startActivity(wakeIntent);",
-              "            }",
-              "        } catch (Exception e) {",
-              "            Log.e(\"SharklogNotif\", \"Erro ao ler notificacao WhatsApp\", e);",
-              "        }",
-              "    }",
-              "}",
-              ""
-            ].join("\n");
-            fs.writeFileSync(path.join(process.argv[1], "SharklogNotifListener.java"), notifListenerCode, "utf8");
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
 
-            const actionReceiverCode = [
-              "package com.sharklog.entregas;",
-              "",
-              "import android.content.BroadcastReceiver;",
-              "import android.content.Context;",
-              "import android.content.Intent;",
-              "",
-              "public class SharklogActionReceiver extends BroadcastReceiver {",
-              "    @Override",
-              "    public void onReceive(Context context, Intent intent) {",
-              "        String action = intent.getStringExtra(\"sharklog_action\");",
-              "        Intent openApp = new Intent(context, MainActivity.class);",
-              "        openApp.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);",
-              "        if (action != null) {",
-              "            openApp.putExtra(\"sharklog_action\", action);",
-              "        }",
-              "        context.startActivity(openApp);",
-              "    }",
-              "}",
-              ""
-            ].join("\n");
-            fs.writeFileSync(path.join(process.argv[1], "SharklogActionReceiver.java"), actionReceiverCode, "utf8");
-          ' "$JAVA_DIR"
+          manifest = Path('android/app/src/main/AndroidManifest.xml')
+          ET.register_namespace('android', 'http://schemas.android.com/apk/res/android')
+          A = '{http://schemas.android.com/apk/res/android}'
+          tree = ET.parse(manifest)
+          root = tree.getroot()
+          app = root.find('application')
+          if app is None:
+              raise SystemExit('AndroidManifest.xml sem elemento application')
 
-          node -e '
-            const fs = require("fs");
-            const path = require("path");
-            const mainActPath = path.join(process.argv[1], "MainActivity.java");
-            if (fs.existsSync(mainActPath)) {
-              let javaSrc = fs.readFileSync(mainActPath, "utf8");
-              if (!javaSrc.includes("SharklogPersistentHelper")) {
-                const helperMethods = [
-                  "  @android.webkit.JavascriptInterface",
-                  "  public void setPersistentNotification(boolean active, String title, String body) {",
-                  "    try {",
-                  "      android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(android.content.Context.NOTIFICATION_SERVICE);",
-                  "      String channelId = \"sharklog_persistent_channel\";",
-                  "      if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {",
-                  "        android.app.NotificationChannel ch = new android.app.NotificationChannel(channelId, \"Sharklog Barra Persistente\", android.app.NotificationManager.IMPORTANCE_LOW);",
-                  "        ch.setDescription(\"Atalhos rapidos de lancamento na barra de notificacoes\");",
-                  "        if (nm != null) nm.createNotificationChannel(ch);",
-                  "      }",
-                  "      if (!active) {",
-                  "        if (nm != null) nm.cancel(7701);",
-                  "        return;",
-                  "      }",
-                  "      int flags = android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE;",
-                  "      android.content.Intent baseIntent = new android.content.Intent(this, MainActivity.class);",
-                  "      baseIntent.addFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP | android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP);",
-                  "      android.app.PendingIntent contentPi = android.app.PendingIntent.getActivity(this, 700, baseIntent, flags);",
-                  "      android.content.Intent iHosp = new android.content.Intent(this, MainActivity.class);",
-                  "      iHosp.setAction(\"SHARKLOG_HOSPITAL_\" + System.currentTimeMillis());",
-                  "      iHosp.putExtra(\"sharklog_action\", \"hospital\");",
-                  "      iHosp.addFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP | android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP);",
-                  "      android.app.PendingIntent piHosp = android.app.PendingIntent.getActivity(this, 701, iHosp, flags);",
-                  "      android.content.Intent iAvul = new android.content.Intent(this, MainActivity.class);",
-                  "      iAvul.setAction(\"SHARKLOG_AVULSA_\" + System.currentTimeMillis());",
-                  "      iAvul.putExtra(\"sharklog_action\", \"avulsa\");",
-                  "      iAvul.addFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP | android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP);",
-                  "      android.app.PendingIntent piAvul = android.app.PendingIntent.getActivity(this, 702, iAvul, flags);",
-                  "      android.content.Intent iLanc = new android.content.Intent(this, MainActivity.class);",
-                  "      iLanc.setAction(\"SHARKLOG_LANCHONETE_\" + System.currentTimeMillis());",
-                  "      iLanc.putExtra(\"sharklog_action\", \"lanchonete\");",
-                  "      iLanc.addFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP | android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP);",
-                  "      android.app.PendingIntent piLanc = android.app.PendingIntent.getActivity(this, 703, iLanc, flags);",
-                  "      androidx.core.app.NotificationCompat.Builder builder = new androidx.core.app.NotificationCompat.Builder(this, channelId)",
-                  "        .setSmallIcon(android.R.drawable.ic_dialog_info)",
-                  "        .setContentTitle(title != null ? title : \"Sharklog Entregas Expressas\")",
-                  "        .setContentText(body != null ? body : \"Toque para registrar: Hospital, Avulsa ou Lanchonete\")",
-                  "        .setOngoing(true)",
-                  "        .setAutoCancel(false)",
-                  "        .setContentIntent(contentPi)",
-                  "        .addAction(0, \"+Hospital\", piHosp)",
-                  "        .addAction(0, \"+Avulsa\", piAvul)",
-                  "        .addAction(0, \"+Lanchonete\", piLanc);",
-                  "      if (nm != null) nm.notify(7701, builder.build());",
-                  "    } catch (Exception ignored) {}",
-                  "  }",
-                  "  private void dispatchSharklogIntent(android.content.Intent intent) {",
-                  "    if (intent == null) return;",
-                  "    final String act = intent.getStringExtra(\"sharklog_action\");",
-                  "    if (act != null && !act.isEmpty() && getBridge() != null && getBridge().getWebView() != null) {",
-                  "      getBridge().getWebView().post(() -> getBridge().getWebView().evaluateJavascript(\"window.dispatchEvent(new CustomEvent(\x27sharklog-quick-action\x27, { detail: \x27\" + act + \"\x27 }));\", null));",
-                  "    }",
-                  "  }",
-                  "  @Override",
-                  "  public void onCreate(android.os.Bundle savedInstanceState) {",
-                  "    super.onCreate(savedInstanceState);",
-                  "    if (getBridge() != null && getBridge().getWebView() != null) {",
-                  "      getBridge().getWebView().addJavascriptInterface(this, \"SharklogNative\");",
-                  "    }",
-                  "    dispatchSharklogIntent(getIntent());",
-                  "  }",
-                  "  @Override",
-                  "  public void onResume() {",
-                  "    super.onResume();",
-                  "    if (getBridge() != null && getBridge().getWebView() != null) {",
-                  "      getBridge().getWebView().addJavascriptInterface(this, \"SharklogNative\");",
-                  "    }",
-                  "    dispatchSharklogIntent(getIntent());",
-                  "  }",
-                  "  @Override",
-                  "  public void onNewIntent(android.content.Intent intent) {",
-                  "    super.onNewIntent(intent);",
-                  "    setIntent(intent);",
-                  "    dispatchSharklogIntent(intent);",
-                  "  }",
-                  "  // SharklogPersistentHelper"
-                ].join("\n");
-                const lastBrace = javaSrc.lastIndexOf("}");
-                if (lastBrace !== -1) {
-                  javaSrc = javaSrc.slice(0, lastBrace) + "\n" + helperMethods + "\n}\n";
-                  fs.writeFileSync(mainActPath, javaSrc, "utf8");
-                }
-              }
-            }
-          ' "$JAVA_DIR"
+          permissions = [
+              'android.permission.INTERNET',
+              'android.permission.POST_NOTIFICATIONS',
+              'android.permission.USE_FULL_SCREEN_INTENT',
+              'android.permission.VIBRATE',
+              'android.permission.WAKE_LOCK',
+              'android.permission.RECEIVE_BOOT_COMPLETED',
+          ]
+          for permission in permissions:
+              exists = any(node.get(A + 'name') == permission for node in root.findall('uses-permission'))
+              if not exists:
+                  node = ET.Element('uses-permission', {A + 'name': permission})
+                  root.insert(list(root).index(app), node)
 
-          MANIFEST="android/app/src/main/AndroidManifest.xml"
-          node -e '
-            const fs = require("fs");
-            const manifestPath = process.argv[1];
-            let xml = fs.readFileSync(manifestPath, "utf8");
-            const perms = [
-              "android.permission.WAKE_LOCK",
-              "android.permission.POST_NOTIFICATIONS",
-              "android.permission.VIBRATE",
-              "android.permission.USE_FULL_SCREEN_INTENT",
-              "android.permission.SYSTEM_ALERT_WINDOW",
-              "android.permission.FOREGROUND_SERVICE"
-            ];
-            let permBlock = "";
-            for (const p of perms) {
-              if (!xml.includes(p)) {
-                permBlock += "    <uses-permission android:name=\"" + p + "\" />\n";
-              }
-            }
-            xml = xml.replace("<application", permBlock + "    <application");
-            if (!xml.includes("SharklogNotifListener")) {
-              const serviceBlock = [
-                "        <service android:name=\"com.sharklog.entregas.SharklogNotifListener\"",
-                "            android:label=\"Sharklog Alerta Hospital\"",
-                "            android:permission=\"android.permission.BIND_NOTIFICATION_LISTENER_SERVICE\"",
-                "            android:exported=\"true\">",
-                "            <intent-filter>",
-                "                <action android:name=\"android.service.notification.NotificationListenerService\" />",
-                "            </intent-filter>",
-                "        </service>",
-                "    </application>"
-              ].join("\n");
-              xml = xml.replace("</application>", serviceBlock);
-            }
-            fs.writeFileSync(manifestPath, xml, "utf8");
-          ' "$MANIFEST"
+          def has_component(tag, name):
+              return any(node.get(A + 'name') == name for node in app.findall(tag))
 
-      - name: Compilar APK Debug
+          if not has_component('service', '.SharklogNotifListener'):
+              service = ET.SubElement(app, 'service', {
+                  A + 'name': '.SharklogNotifListener',
+                  A + 'label': 'Sharklog — alerta de chamados',
+                  A + 'permission': 'android.permission.BIND_NOTIFICATION_LISTENER_SERVICE',
+                  A + 'exported': 'true',
+              })
+              filt = ET.SubElement(service, 'intent-filter')
+              ET.SubElement(filt, 'action', {A + 'name': 'android.service.notification.NotificationListenerService'})
+
+          if not has_component('activity', '.SharklogAlarmActivity'):
+              ET.SubElement(app, 'activity', {
+                  A + 'name': '.SharklogAlarmActivity',
+                  A + 'exported': 'false',
+                  A + 'launchMode': 'singleTask',
+                  A + 'showWhenLocked': 'true',
+                  A + 'turnScreenOn': 'true',
+                  A + 'excludeFromRecents': 'true',
+              })
+
+          if not has_component('receiver', '.SharklogActionReceiver'):
+              ET.SubElement(app, 'receiver', {
+                  A + 'name': '.SharklogActionReceiver',
+                  A + 'exported': 'false',
+              })
+
+          if not has_component('receiver', '.SharklogBootReceiver'):
+              receiver = ET.SubElement(app, 'receiver', {
+                  A + 'name': '.SharklogBootReceiver',
+                  A + 'enabled': 'true',
+                  A + 'exported': 'true',
+              })
+              filt = ET.SubElement(receiver, 'intent-filter')
+              ET.SubElement(filt, 'action', {A + 'name': 'android.intent.action.BOOT_COMPLETED'})
+
+          tree.write(manifest, encoding='utf-8', xml_declaration=True)
+          PY
+
+      - name: Configurar assinatura estável (opcional, recomendada antes de guardar dados)
+        env:
+          SHARKLOG_KEYSTORE_BASE64: ${{ secrets.SHARKLOG_KEYSTORE_BASE64 }}
+          SHARKLOG_STORE_PASSWORD: ${{ secrets.SHARKLOG_STORE_PASSWORD }}
+          SHARKLOG_KEY_ALIAS: ${{ secrets.SHARKLOG_KEY_ALIAS }}
+          SHARKLOG_KEY_PASSWORD: ${{ secrets.SHARKLOG_KEY_PASSWORD }}
+        shell: bash
         run: |
-          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
-          for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
-            RES_DIR="android/app/src/main/res/$dir"
-            if [ -d "$RES_DIR" ]; then
-              find "$RES_DIR" -maxdepth 1 -type f \( -name "ic_launcher.png" -o -name "ic_launcher_round.png" -o -name "ic_launcher_foreground.png" -o -name "ic_launcher.webp" -o -name "ic_launcher_round.webp" \) -delete
-            fi
-          done
+          set -euo pipefail
+          if [ -z "${SHARKLOG_KEYSTORE_BASE64:-}" ]; then
+            echo "Assinatura estável não configurada; será usado o certificado de teste do Android."
+            exit 0
+          fi
+          test -n "$SHARKLOG_STORE_PASSWORD"
+          test -n "$SHARKLOG_KEY_ALIAS"
+          test -n "$SHARKLOG_KEY_PASSWORD"
+          printf '%s' "$SHARKLOG_KEYSTORE_BASE64" | base64 --decode > android/app/sharklog-signing.keystore
+          cat >> android/app/build.gradle <<'GRADLE'
+
+          // Assinatura fixa configurada por GitHub Actions Secrets.
+          android {
+              signingConfigs {
+                  sharklogStable {
+                      storeFile file('sharklog-signing.keystore')
+                      storePassword System.getenv('SHARKLOG_STORE_PASSWORD')
+                      keyAlias System.getenv('SHARKLOG_KEY_ALIAS')
+                      keyPassword System.getenv('SHARKLOG_KEY_PASSWORD')
+                  }
+              }
+              buildTypes {
+                  debug {
+                      signingConfig signingConfigs.sharklogStable
+                  }
+              }
+          }
+          GRADLE
+
+      - name: Compilar APK
+        shell: bash
+        run: |
+          set -euo pipefail
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew --no-daemon assembleDebug
 
-      - name: Enviar APK para download
+      - name: Disponibilizar APK para download
         uses: actions/upload-artifact@v4
         with:
           name: sharklog-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
