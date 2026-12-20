@@ -5,6 +5,7 @@ import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
 import android.os.PowerManager;
@@ -20,7 +21,23 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 @CapacitorPlugin(name = "SharklogAlarm")
 public class SharklogAlarmPlugin extends Plugin {
 
+    public static final String PREFS_NAME = "sharklog_alarm_prefs";
+    public static final String ACTION_STOP_ALARM = "com.sharklog.entregas.STOP_ALARM";
     private static final String SETTING_ENABLED_LISTENERS = "enabled_notification_listeners";
+
+    public static SharedPreferences prefs(Context context) {
+        return context.getApplicationContext()
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+    }
+
+    public static void postarAtalhos(Context context) {
+        if (context == null) {
+            return;
+        }
+        prefs(context).edit()
+                .putLong("last_boot_shortcuts", System.currentTimeMillis())
+                .apply();
+    }
 
     @PluginMethod
     public void isListenerEnabled(PluginCall call) {
@@ -37,7 +54,7 @@ public class SharklogAlarmPlugin extends Plugin {
             getContext().startActivity(intent);
             call.resolve();
         } catch (Exception e) {
-            call.reject("Falha ao abrir configurações de notificação", e);
+            call.reject("Falha ao abrir configuracoes de notificacao", e);
         }
     }
 
@@ -68,7 +85,7 @@ public class SharklogAlarmPlugin extends Plugin {
             getContext().startActivity(intent);
             call.resolve();
         } catch (Exception e) {
-            call.reject("Falha ao abrir permissão de tela cheia", e);
+            call.reject("Falha ao abrir permissao de tela cheia", e);
         }
     }
 
@@ -95,7 +112,7 @@ public class SharklogAlarmPlugin extends Plugin {
             }
             call.resolve();
         } catch (Exception e) {
-            call.reject("Falha ao solicitar exceção de bateria", e);
+            call.reject("Falha ao solicitar excecao de bateria", e);
         }
     }
 
@@ -107,7 +124,11 @@ public class SharklogAlarmPlugin extends Plugin {
 
         try {
             Intent intent = new Intent(getContext(), SharklogAlarmActivity.class);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            intent.addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK
+                            | Intent.FLAG_ACTIVITY_SINGLE_TOP
+                            | Intent.FLAG_ACTIVITY_CLEAR_TOP
+            );
             intent.putExtra("title", title);
             intent.putExtra("body", body);
             intent.putExtra("source", source);
@@ -122,12 +143,26 @@ public class SharklogAlarmPlugin extends Plugin {
     public void stopAlarm(PluginCall call) {
         try {
             Intent intent = new Intent(getContext(), SharklogActionReceiver.class);
-            intent.setAction("com.sharklog.entregas.STOP_ALARM");
+            intent.setAction(ACTION_STOP_ALARM);
             getContext().sendBroadcast(intent);
             call.resolve();
         } catch (Exception e) {
             call.reject("Falha ao parar alarme", e);
         }
+    }
+
+    @PluginMethod
+    public void getPendingShortcut(PluginCall call) {
+        String pending = prefs(getContext()).getString("atalho_pendente", "");
+        JSObject result = new JSObject();
+        result.put("shortcut", pending);
+        call.resolve(result);
+    }
+
+    @PluginMethod
+    public void clearPendingShortcut(PluginCall call) {
+        prefs(getContext()).edit().remove("atalho_pendente").apply();
+        call.resolve();
     }
 
     private boolean isNotificationListenerEnabled() {
@@ -142,8 +177,7 @@ public class SharklogAlarmPlugin extends Plugin {
         }
 
         String packageName = context.getPackageName();
-        String[] entries = listeners.split(":");
-        for (String entry : entries) {
+        for (String entry : listeners.split(":")) {
             ComponentName component = ComponentName.unflattenFromString(entry);
             if (component != null && TextUtils.equals(component.getPackageName(), packageName)) {
                 return true;
